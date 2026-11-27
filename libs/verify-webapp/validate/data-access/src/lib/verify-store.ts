@@ -27,7 +27,9 @@ import { Asset } from '@dawn-technology/c2pa-ts/asset';
 import { formatDate } from '@angular/common';
 import {
   ActiveManifestIdentityCard,
+  getManifestValidationState,
   isImageMimeType,
+  ManifestValidationState,
   issuerForIdentity,
   linkedIdentityClaimsForAssertion,
   readableReferencedAssertion,
@@ -70,6 +72,15 @@ type VerifyStoreState = {
   activeManifest: VerifiedManifest | null;
 
   error?: unknown;
+};
+
+export type ManifestsValidationSummary = {
+  /** Slechtste status van alle versies: invalid > untrusted > valid. */
+  state: ManifestValidationState;
+  total: number;
+  valid: number;
+  untrusted: number;
+  invalid: number;
 };
 
 type VerifyIngredientCard = {
@@ -176,6 +187,31 @@ export const VerifyStore = signalStore(
           };
         });
       }),
+      manifestsValidationSummary: computed<ManifestsValidationSummary | null>(
+        () => {
+          const manifests = manifestStore()?.manifests ?? [];
+          if (!manifests.length) {
+            return null;
+          }
+
+          const counts: Record<ManifestValidationState, number> = {
+            valid: 0,
+            untrusted: 0,
+            invalid: 0,
+          };
+          for (const manifest of manifests) {
+            counts[getManifestValidationState(manifest.validationResult)]++;
+          }
+
+          const state: ManifestValidationState = counts.invalid
+            ? 'invalid'
+            : counts.untrusted
+              ? 'untrusted'
+              : 'valid';
+
+          return { state, total: manifests.length, ...counts };
+        },
+      ),
       manifestsReversed: computed(() =>
         [...(manifestStore()?.manifests ?? [])].reverse(),
       ),

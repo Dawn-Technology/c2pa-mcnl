@@ -6,6 +6,7 @@ import {
 } from '@c2pa-mcnl/shared/utils/constants';
 import { VerifyStore } from '@c2pa-mcnl/verify-webapp/validate/data-access';
 import { VerifyWebappValidateUiFileCard } from '@c2pa-mcnl/verify-webapp/validate/ui/file-card';
+import { VerifyWebappValidateUiValidationBadge } from '@c2pa-mcnl/verify-webapp/validate/ui/validation-badge';
 import { VerifyWebappSharedUiAiBadge } from '@c2pa-mcnl/verify-webapp/shared/ui/ai-badge';
 
 @Component({
@@ -14,6 +15,7 @@ import { VerifyWebappSharedUiAiBadge } from '@c2pa-mcnl/verify-webapp/shared/ui/
     FileUploadComponent,
     VerifyWebappValidateUiFileCard,
     VerifyWebappSharedUiAiBadge,
+    VerifyWebappValidateUiValidationBadge,
   ],
   templateUrl: './verify-webapp-validate-ui-detail-file-handler.html',
   styleUrl: './verify-webapp-validate-ui-detail-file-handler.css',

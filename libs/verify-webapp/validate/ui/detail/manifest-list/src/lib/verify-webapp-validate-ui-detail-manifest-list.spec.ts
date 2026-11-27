@@ -2,22 +2,27 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { VerifyStore } from '@c2pa-mcnl/verify-webapp/validate/data-access';
 import { VerifyWebappValidateUiDetailManifestList } from './verify-webapp-validate-ui-detail-manifest-list';
-import { vi } from 'vitest';
 
-const createVerifyStoreStub = () => ({
-  manifestsReversed: signal([
-    { label: 'manifest-1', validationResult: null } as {
-      label: string;
-      validationResult: null;
-    },
-  ]),
-  isActiveManifest: () => false,
-  isManifestAiGenerated: vi.fn(() => false),
-  setActiveManifest: () => undefined,
-  getManifestsThumbnailDataUrl: () => null,
-  fileDataUrl: signal<string | null>(null),
-  file: signal<File | null>(null),
-});
+const createVerifyStoreStub = () => {
+  const aiGeneratedLabels = signal<string[]>([]);
+
+  return {
+    aiGeneratedLabels,
+    manifestsReversed: signal([
+      { label: 'manifest-1', validationResult: null } as {
+        label: string;
+        validationResult: null;
+      },
+    ]),
+    isActiveManifest: () => false,
+    isManifestAiGenerated: (manifest: { label?: string }) =>
+      aiGeneratedLabels().includes(manifest.label ?? ''),
+    setActiveManifest: () => undefined,
+    getManifestsThumbnailDataUrl: () => null,
+    fileDataUrl: signal<string | null>(null),
+    file: signal<File | null>(null),
+  };
+};
 
 describe('VerifyWebappValidateUiDetailManifestList', () => {
   let component: VerifyWebappValidateUiDetailManifestList;
@@ -72,7 +77,7 @@ describe('VerifyWebappValidateUiDetailManifestList', () => {
   });
 
   it('should render the AI badge when the manifest is AI generated', () => {
-    storeStub.isManifestAiGenerated.mockReturnValue(true);
+    storeStub.aiGeneratedLabels.set(['manifest-1']);
     fixture.detectChanges();
 
     expect(
