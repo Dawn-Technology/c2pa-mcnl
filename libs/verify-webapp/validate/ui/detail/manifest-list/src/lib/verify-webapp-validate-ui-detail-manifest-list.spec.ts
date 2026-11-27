@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { VerifyStore } from '@c2pa-mcnl/verify-webapp/validate/data-access';
 import { VerifyWebappValidateUiDetailManifestList } from './verify-webapp-validate-ui-detail-manifest-list';
+import { vi } from 'vitest';
 
 const createVerifyStoreStub = () => ({
   manifestsReversed: signal([
@@ -11,6 +12,7 @@ const createVerifyStoreStub = () => ({
     },
   ]),
   isActiveManifest: () => false,
+  isManifestAiGenerated: vi.fn(() => false),
   setActiveManifest: () => undefined,
   getManifestsThumbnailDataUrl: () => null,
   fileDataUrl: signal<string | null>(null),
@@ -59,5 +61,22 @@ describe('VerifyWebappValidateUiDetailManifestList', () => {
 
     expect(svgIcon).not.toBeNull();
     expect(fallbackText).not.toContain('Geen thumbnails beschikbaar');
+  });
+
+  it('should not render the AI badge when the manifest is not AI generated', () => {
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="manifest-ai-badge"]'),
+    ).toBeNull();
+  });
+
+  it('should render the AI badge when the manifest is AI generated', () => {
+    storeStub.isManifestAiGenerated.mockReturnValue(true);
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="manifest-ai-badge"]'),
+    ).not.toBeNull();
   });
 });

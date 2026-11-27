@@ -1,10 +1,11 @@
 import { Component, inject } from '@angular/core';
 import { VerifyStore } from '@c2pa-mcnl/verify-webapp/validate/data-access';
 import { VerifyWebappValidateUiFileCard } from '@c2pa-mcnl/verify-webapp/validate/ui/file-card';
+import { VerifyWebappSharedUiAiBadge } from '@c2pa-mcnl/verify-webapp/shared/ui/ai-badge';
 
 @Component({
   selector: 'lib-verify-webapp-validate-ui-detail-manifest-info',
-  imports: [VerifyWebappValidateUiFileCard],
+  imports: [VerifyWebappValidateUiFileCard, VerifyWebappSharedUiAiBadge],
   templateUrl: './verify-webapp-validate-ui-detail-manifest-info.html',
   styleUrl: './verify-webapp-validate-ui-detail-manifest-info.css',
 })

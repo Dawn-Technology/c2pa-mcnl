@@ -80,6 +80,23 @@ type VerifyIngredientCard = {
   subText: string;
 };
 
+const AI_DIGITAL_SOURCE_TYPES: ReadonlySet<string> = new Set([
+  DigitalSourceType.TrainedAlgorithmicMedia,
+  DigitalSourceType.CompositeWithTrainedAlgorithmicMedia,
+  DigitalSourceType.C2paTrainedAlgorithmicMedia,
+]);
+
+const manifestIsAiGenerated = (manifest?: Manifest | null): boolean =>
+  !!manifest?.assertions
+    ?.getActionAssertions()
+    ?.some((actionAssertion) =>
+      actionAssertion.actions?.some(
+        (action) =>
+          !!action.digitalSourceType &&
+          AI_DIGITAL_SOURCE_TYPES.has(action.digitalSourceType),
+      ),
+    );
+
 const initialState: VerifyStoreState = {
   isLoading: false,
   file: null,
@@ -247,19 +264,11 @@ export const VerifyStore = signalStore(
       ),
       activeManifestIsAiGenerated: computed(() => {
         console.debug(activeManifest());
-        return activeManifest()
-          ?.assertions?.getActionAssertions()
-          ?.some((actionAssertion) =>
-            actionAssertion.actions?.some((action) =>
-              [
-                DigitalSourceType.TrainedAlgorithmicMedia,
-                DigitalSourceType.CompositeWithTrainedAlgorithmicMedia,
-              ].includes(
-                action.digitalSourceType || DigitalSourceType.DigitalArt,
-              ),
-            ),
-          );
+        return manifestIsAiGenerated(activeManifest());
       }),
+      anyManifestIsAiGenerated: computed(
+        () => manifestStore()?.manifests.some(manifestIsAiGenerated) ?? false,
+      ),
       activeManifestIssuer: computed(() => {
         const claim = activeManifest()?.claim;
         if (!claim?.claimGeneratorName) {
@@ -440,6 +449,10 @@ export const VerifyStore = signalStore(
 
       isActiveManifest(label?: string) {
         return store.activeManifest()?.label === label;
+      },
+
+      isManifestAiGenerated(manifest?: Manifest | null) {
+        return manifestIsAiGenerated(manifest);
       },
 
       _createFileDataUrl(file: File) {

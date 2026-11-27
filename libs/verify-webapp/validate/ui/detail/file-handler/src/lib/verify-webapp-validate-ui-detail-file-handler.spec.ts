@@ -8,6 +8,7 @@ const createVerifyStoreStub = () => ({
   fileDataUrl: signal<string | null>(null),
   file: signal<File | null>(null),
   fileDate: signal(''),
+  anyManifestIsAiGenerated: signal(false),
   setFile: vi.fn(),
 });
 
@@ -63,5 +64,27 @@ describe('VerifyWebappValidateUiDetailFileHandler', () => {
 
     expect(fallbackText).toBeNull();
     expect(svgIcon).not.toBeNull();
+  });
+
+  it('should not render the AI notice when no manifest is AI generated', () => {
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelector(
+        '[data-testid="ai-generated-notice"]',
+      ),
+    ).toBeNull();
+  });
+
+  it('should render the AI notice when any manifest is AI generated', () => {
+    storeStub.anyManifestIsAiGenerated.set(true);
+    fixture.detectChanges();
+
+    const notice = fixture.nativeElement.querySelector(
+      '[data-testid="ai-generated-notice"]',
+    ) as HTMLElement | null;
+
+    expect(notice).not.toBeNull();
+    expect(notice?.textContent).toContain('AI-tool');
   });
 });

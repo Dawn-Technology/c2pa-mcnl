@@ -59,6 +59,14 @@
           textUntrusted="Niet vertrouwd"
         />
       </div>
+
+      @if (store.isManifestAiGenerated(manifest)) {
+        <lib-verify-webapp-shared-ui-ai-badge
+          class="absolute top-2 right-2"
+          label="In deze versie is AI-content toegevoegd"
+          data-testid="manifest-ai-badge"
+        />
+      }
     </button>
   }
 </div>

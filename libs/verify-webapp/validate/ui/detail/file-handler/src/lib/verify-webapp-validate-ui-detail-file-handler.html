@@ -14,6 +14,15 @@
     <p>Geen preview beschikbaar voor dit bestand</p>
   }
 
+  @if (store.anyManifestIsAiGenerated()) {
+    <lib-verify-webapp-shared-ui-ai-badge data-testid="ai-generated-notice">
+      <p class="text-xs">
+        Dit bestand bevat content die (deels) is gegenereerd met behulp van een
+        AI-tool.
+      </p>
+    </lib-verify-webapp-shared-ui-ai-badge>
+  }
+
   <hr class="border-gray-300 -mx-6" />
 
   <h3 class="text-sm">Selecteer een ander bestand</h3>
