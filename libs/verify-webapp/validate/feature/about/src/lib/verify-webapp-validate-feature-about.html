@@ -168,6 +168,155 @@
     </div>
   </section>
 
+  <section
+    id="ai-labels"
+    class="scroll-mt-8 border-b border-slate-200 py-10"
+    data-testid="ai-labels-section"
+  >
+    <div class="max-w-3xl">
+      <h2 class="text-2xl font-bold tracking-tight text-slate-950">
+        AI-labels
+      </h2>
+      <p class="mt-4 leading-7 text-slate-700">
+        Als de herkomstgegevens laten zien dat er AI is gebruikt, toont
+        Verifieer Mij een label. Daarvoor gebruiken we de iconen die de Europese
+        Commissie beschikbaar stelt voor het
+        <a
+          href="https://digital-strategy.ec.europa.eu/nl/policies/eu-icons-labelling-ai-generated-content"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-medium text-slate-950 underline decoration-slate-300 underline-offset-4 hover:decoration-slate-950"
+          >labelen van AI-gegenereerde content</a
+        >.
+      </p>
+
+      <dl class="mt-6 divide-y divide-slate-200 border-y border-slate-200">
+        <div class="py-5 sm:grid sm:grid-cols-3 sm:gap-6">
+          <dt class="flex flex-col items-start gap-2">
+            <lib-verify-webapp-shared-ui-ai-badge variant="generated" />
+            <span class="font-semibold text-slate-950">
+              Volledig met AI gegenereerd
+            </span>
+          </dt>
+          <dd class="mt-2 leading-7 text-slate-700 sm:col-span-2 sm:mt-0">
+            De content is volgens de vastgelegde gegevens door een AI-model
+            gemaakt, zonder door mensen gemaakte beelden of geluid. Een beeld
+            dat een AI-model maakte op basis van een referentiefoto valt hier
+            ook onder: de foto stuurt het model, net als een prompt. Latere
+            bewerkingen zoals bijsnijden of opnieuw ondertekenen veranderen dit
+            label niet.
+          </dd>
+        </div>
+
+        <div class="py-5 sm:grid sm:grid-cols-3 sm:gap-6">
+          <dt class="flex flex-col items-start gap-2">
+            <lib-verify-webapp-shared-ui-ai-badge variant="modified" />
+            <span class="font-semibold text-slate-950">
+              Gedeeltelijk met AI gewijzigd
+            </span>
+          </dt>
+          <dd class="mt-2 leading-7 text-slate-700 sm:col-span-2 sm:mt-0">
+            Bestaande content, zoals een foto, is met AI bewerkt of er is een
+            AI-gegenereerd onderdeel aan toegevoegd. Bijvoorbeeld een foto
+            waarin met AI iets is weggehaald of ingevuld.
+          </dd>
+        </div>
+
+        <div class="py-5 sm:grid sm:grid-cols-3 sm:gap-6">
+          <dt class="flex flex-col items-start gap-2">
+            <lib-verify-webapp-shared-ui-ai-badge variant="involved" />
+            <span class="font-semibold text-slate-950">AI gebruikt</span>
+          </dt>
+          <dd class="mt-2 leading-7 text-slate-700 sm:col-span-2 sm:mt-0">
+            In de herkomstgegevens is AI-gebruik vastgelegd, maar het is niet te
+            herleiden hoe dat in het uiteindelijke bestand terecht is gekomen.
+          </dd>
+        </div>
+      </dl>
+
+      <h3 class="mt-8 text-lg font-semibold text-slate-950">
+        Hoe bepalen we dit?
+      </h3>
+      <ol
+        class="mt-4 list-decimal space-y-4 pl-6 text-slate-700 marker:font-semibold marker:text-slate-950"
+      >
+        <li class="pl-2 leading-7">
+          Software die een bestand maakt of bewerkt, legt per stap vast hoe de
+          content tot stand kwam. Wij kijken of daarbij staat dat een getraind
+          AI-model de content heeft gemaakt, of dat AI-content is samengevoegd
+          met andere content.
+        </li>
+        <li class="pl-2 leading-7">
+          We volgen de keten van eerdere versies en gebruikte onderdelen.
+          Daarbij maakt het uit hoe een onderdeel is gebruikt: als basis die
+          verder is bewerkt, als onderdeel dat erin is geplaatst, of alleen als
+          input voor een AI-model.
+        </li>
+        <li class="pl-2 leading-7">
+          Zit er naast AI-content ook content in die niet door AI is gemaakt, of
+          waarvan de herkomst onbekend is? Dan wordt het label „gedeeltelijk met
+          AI gewijzigd". Zo wordt een echte foto niet als volledig
+          AI-gegenereerd aangemerkt, alleen omdat er één bewerking met AI op is
+          uitgevoerd.
+        </li>
+      </ol>
+
+      <h3 class="mt-8 text-lg font-semibold text-slate-950">
+        Bestand en versies
+      </h3>
+      <p class="mt-2 leading-7 text-slate-700">
+        Het label bij het bestand beschrijft het eindresultaat, inclusief alle
+        eerdere versies. In de versiegeschiedenis staat een label alleen bij de
+        versie waarin AI is gebruikt. Een versie die een AI-beeld alleen
+        bijsnijdt of opnieuw ondertekent, krijgt dus geen eigen label, terwijl
+        het bestand als geheel „volledig met AI gegenereerd" blijft.
+      </p>
+
+      <h3 class="mt-8 text-lg font-semibold text-slate-950">
+        Verklaring door een ondertekenaar
+      </h3>
+      <p class="mt-2 leading-7 text-slate-700">
+        Een organisatie die een bestand ondertekent, kan daarbij verklaren dat
+        het (gedeeltelijk) met AI is gemaakt. Bijvoorbeeld een redactie die na
+        controle vaststelt dat een beeld een deepfake is, ook als dat niet in de
+        eerdere herkomstgegevens stond. Verifieer Mij neemt zo'n verklaring over
+        en toont wie haar heeft afgegeven.
+      </p>
+      <p class="mt-3 leading-7 text-slate-700">
+        Een verklaring kan het AI-label alleen zwaarder maken, nooit lichter.
+        Opnieuw ondertekenen kan een AI-beeld dus niet „schoonwassen". Is de
+        handtekening van de verklaring niet vertrouwd of niet geldig, dan
+        vermelden we dat erbij.
+      </p>
+
+      <div class="mt-6 border-l-4 border-slate-950 bg-slate-50 px-5 py-4">
+        <h3 class="font-semibold text-slate-950">Beperkingen</h3>
+        <ul class="mt-2 list-disc space-y-2 pl-5 leading-7 text-slate-700">
+          <li>
+            Een label is zo betrouwbaar als de gegevens die de gebruikte
+            software vastlegt. Verifieer Mij analyseert het beeld of geluid zelf
+            niet.
+          </li>
+          <li>
+            Geen label betekent niet dat er geen AI is gebruikt. Niet alle
+            software legt AI-gebruik vast, en herkomstgegevens kunnen ontbreken
+            of verwijderd zijn.
+          </li>
+          <li>
+            Kleine automatische verbeteringen, zoals contrast of
+            ruisonderdrukking, krijgen geen label. Ook de Europese
+            AI-verordening maakt een uitzondering voor AI die alleen ondersteunt
+            bij standaardbewerkingen.
+          </li>
+          <li>
+            Bekijk ook de validatiestatus: een AI-label uit een versie die niet
+            vertrouwd of niet geldig is, is minder zeker.
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
   <section class="py-10">
     <div class="max-w-3xl">
       <h2 class="text-2xl font-bold tracking-tight text-slate-950">
