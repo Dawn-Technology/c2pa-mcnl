@@ -60,10 +60,11 @@
         />
       </div>
 
-      @if (store.isManifestAiGenerated(manifest)) {
+      @if (store.manifestAiInvolvement(manifest); as aiInvolvement) {
         <lib-verify-webapp-shared-ui-ai-badge
           class="absolute top-2 right-2"
-          label="In deze versie is AI-content toegevoegd"
+          size="sm"
+          [variant]="aiInvolvement"
           data-testid="manifest-ai-badge"
         />
       }

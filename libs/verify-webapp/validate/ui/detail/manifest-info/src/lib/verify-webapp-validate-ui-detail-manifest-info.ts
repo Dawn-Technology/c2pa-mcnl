@@ -1,22 +1,71 @@
 import { Component, inject } from '@angular/core';
-import { VerifyStore } from '@c2pa-mcnl/verify-webapp/validate/data-access';
+import { RouterLink } from '@angular/router';
+import { DigitalSourceType } from '@dawn-technology/c2pa-ts/manifest';
+import {
+  aiDeclarationValidationNote,
+  VerifyStore,
+} from '@c2pa-mcnl/verify-webapp/validate/data-access';
 import { VerifyWebappValidateUiFileCard } from '@c2pa-mcnl/verify-webapp/validate/ui/file-card';
 import { VerifyWebappSharedUiAiBadge } from '@c2pa-mcnl/verify-webapp/shared/ui/ai-badge';
 
 @Component({
   selector: 'lib-verify-webapp-validate-ui-detail-manifest-info',
-  imports: [VerifyWebappValidateUiFileCard, VerifyWebappSharedUiAiBadge],
+  imports: [
+    VerifyWebappValidateUiFileCard,
+    VerifyWebappSharedUiAiBadge,
+    RouterLink,
+  ],
   templateUrl: './verify-webapp-validate-ui-detail-manifest-info.html',
   styleUrl: './verify-webapp-validate-ui-detail-manifest-info.css',
 })
 export class VerifyWebappValidateUiDetailManifestInfo {
   readonly store = inject(VerifyStore);
+  protected readonly aiDeclarationValidationNote = aiDeclarationValidationNote;
 
   isVerifiedState(state: string): boolean {
     return state === 'verified';
   }
 
-  public ReadableActions: Record<string, string> = {
+  /** Dutch descriptions of the IPTC digital source types. */
+  public readonly ReadableDigitalSourceTypes: Record<string, string> = {
+    [DigitalSourceType.DigitalCapture]:
+      'Vastgelegd met een camera of opnameapparaat',
+    [DigitalSourceType.NegativeFilm]: 'Gescand van negatieffilm',
+    [DigitalSourceType.PositiveFilm]: 'Gescand van diafilm',
+    [DigitalSourceType.Print]: 'Gescand van een afdruk',
+    [DigitalSourceType.MinorHumanEdits]:
+      'Opname met kleine bewerkingen door een mens',
+    [DigitalSourceType.CompositeCapture]: 'Samengesteld uit meerdere opnames',
+    [DigitalSourceType.AlgorithmicallyEnhanced]:
+      'Algoritmisch verbeterd, bijvoorbeeld ruisonderdrukking of contrast',
+    [DigitalSourceType.DataDrivenMedia]: 'Gegenereerd op basis van data',
+    [DigitalSourceType.DigitalArt]: 'Digitaal gemaakt door een mens',
+    [DigitalSourceType.VirtualRecording]: 'Opname van een virtuele omgeving',
+    [DigitalSourceType.CompositeSynthetic]:
+      'Samengesteld met synthetische elementen',
+    [DigitalSourceType.TrainedAlgorithmicMedia]:
+      'Gemaakt met een getraind AI-model',
+    [DigitalSourceType.C2paTrainedAlgorithmicMedia]:
+      'Gemaakt met een getraind AI-model',
+    [DigitalSourceType.CompositeWithTrainedAlgorithmicMedia]:
+      'Samengesteld met content van een getraind AI-model',
+    [DigitalSourceType.AlgorithmicMedia]:
+      'Gemaakt door een algoritme, zonder getraind AI-model',
+    [DigitalSourceType.SoftwareImage]:
+      'Door software gemaakt, bijvoorbeeld een schermafbeelding',
+  };
+
+  /** Readable source type; unknown types fall back to their last URI segment. */
+  readableDigitalSourceType(sourceType: string): string {
+    return (
+      this.ReadableDigitalSourceTypes[sourceType] ??
+      sourceType.split('/').pop() ??
+      sourceType
+    );
+  }
+
+  /** Dutch descriptions of C2PA actions; unknown actions are not in here. */
+  public ReadableActions: Partial<Record<string, string>> = {
     'c2pa.addedText':
       '(zichtbare) Tekstuele inhoud is toegevoegd aan het asset, bijvoorbeeld op een tekstlaag of als bijschrift',
     'c2pa.adjustedColor': 'Wijzigingen in toon, verzadiging, enzovoort',

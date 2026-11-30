@@ -7,8 +7,8 @@ import {
 } from '@ngrx/signals';
 import { computed, inject, LOCALE_ID } from '@angular/core';
 import {
+  Action,
   ActionAssertion,
-  DigitalSourceType,
   Manifest,
   ManifestStore,
   MetadataAssertion,
@@ -25,6 +25,14 @@ import {
 } from '@dawn-technology/c2pa-ts/cawg';
 import { Asset } from '@dawn-technology/c2pa-ts/asset';
 import { formatDate } from '@angular/common';
+import {
+  AiInvolvement,
+  getAiDeclaration,
+  getAiDeclarationOfAction,
+  getFileAiDeclarationSource,
+  getFileAiInvolvement,
+  getStepAiInvolvement,
+} from './ai-involvement';
 import {
   ActiveManifestIdentityCard,
   getManifestValidationState,
@@ -74,8 +82,79 @@ type VerifyStoreState = {
   error?: unknown;
 };
 
+/** One recorded action of a manifest, with the details shown in the UI. */
+export type ManifestActionItem = {
+  action: string;
+  digitalSourceType?: string;
+  /** `parameters.description` (or the legacy top-level `description`). */
+  description?: string;
+  softwareAgent?: string;
+  /** Set when the action is a signer's AI declaration. */
+  aiDeclaration: Exclude<AiInvolvement, 'involved'> | null;
+};
+
+/**
+ * Prefix of the fixed English description the signing webapp adds to an AI
+ * declaration (see `createAiDeclarationAction`). The UI already states the
+ * declaration in Dutch, so this text is hidden; a custom description from
+ * another signer is still shown.
+ */
+const STANDARD_AI_DECLARATION_DESCRIPTION = 'Declared by the signer:';
+
+export const toManifestActionItem = (action: Action): ManifestActionItem => {
+  const rawDescription = action.parameters?.description ?? action.description;
+  const aiDeclaration = getAiDeclarationOfAction(action);
+  const description =
+    typeof rawDescription === 'string' &&
+    !(
+      aiDeclaration &&
+      rawDescription.startsWith(STANDARD_AI_DECLARATION_DESCRIPTION)
+    )
+      ? rawDescription
+      : undefined;
+  const agent = action.softwareAgent;
+  return {
+    action: action.action,
+    digitalSourceType: action.digitalSourceType,
+    description,
+    softwareAgent: agent
+      ? [agent.name, agent.version].filter(Boolean).join(' ')
+      : undefined,
+    aiDeclaration,
+  };
+};
+
+/** A signer's AI declaration, with who made it and how far it can be trusted. */
+export type AiDeclarationInfo = {
+  involvement: Exclude<AiInvolvement, 'involved'>;
+  /** Organisation (or common name) from the signing certificate. */
+  signer: string;
+  validationState: ManifestValidationState;
+};
+
+const AI_DECLARATION_VALIDATION_NOTES: Record<ManifestValidationState, string> =
+  {
+    valid: '',
+    untrusted: ' (handtekening niet vertrouwd)',
+    invalid: ' (handtekening ongeldig)',
+  };
+
+/** Suffix for the signer's name, warning when the declaration is not trusted. */
+export const aiDeclarationValidationNote = (
+  state: ManifestValidationState,
+): string => AI_DECLARATION_VALIDATION_NOTES[state];
+
+const signerOfManifest = (manifest: Manifest): string => {
+  const subject = manifest.signature?.signatureData.certificate?.subjectName;
+  return (
+    subject?.getField('O').join(', ') ||
+    subject?.getField('CN').join(', ') ||
+    'een onbekende ondertekenaar'
+  );
+};
+
 export type ManifestsValidationSummary = {
-  /** Slechtste status van alle versies: invalid > untrusted > valid. */
+  /** Worst state across all versions: invalid > untrusted > valid. */
   state: ManifestValidationState;
   total: number;
   valid: number;
@@ -90,23 +169,6 @@ type VerifyIngredientCard = {
   fileUrl: string | null;
   subText: string;
 };
-
-const AI_DIGITAL_SOURCE_TYPES: ReadonlySet<string> = new Set([
-  DigitalSourceType.TrainedAlgorithmicMedia,
-  DigitalSourceType.CompositeWithTrainedAlgorithmicMedia,
-  DigitalSourceType.C2paTrainedAlgorithmicMedia,
-]);
-
-const manifestIsAiGenerated = (manifest?: Manifest | null): boolean =>
-  !!manifest?.assertions
-    ?.getActionAssertions()
-    ?.some((actionAssertion) =>
-      actionAssertion.actions?.some(
-        (action) =>
-          !!action.digitalSourceType &&
-          AI_DIGITAL_SOURCE_TYPES.has(action.digitalSourceType),
-      ),
-    );
 
 const initialState: VerifyStoreState = {
   isLoading: false,
@@ -227,6 +289,13 @@ export const VerifyStore = signalStore(
       getActionAssertions: computed(
         () => activeManifest()?.assertions?.getActionAssertions() ?? [],
       ),
+      /** All actions of the selected version, flattened, with their details. */
+      activeManifestActionItems: computed<ManifestActionItem[]>(() =>
+        (activeManifest()?.assertions?.getActionAssertions() ?? [])
+          .flatMap((assertion) => assertion.actions ?? [])
+          .filter((action) => !!action?.action)
+          .map(toManifestActionItem),
+      ),
       activeManifestSubjectOrganization: computed(() => {
         return (
           activeManifest()
@@ -298,13 +367,41 @@ export const VerifyStore = signalStore(
           );
         },
       ),
-      activeManifestIsAiGenerated: computed(() => {
-        console.debug(activeManifest());
-        return manifestIsAiGenerated(activeManifest());
-      }),
-      anyManifestIsAiGenerated: computed(
-        () => manifestStore()?.manifests.some(manifestIsAiGenerated) ?? false,
+      /** AI use in the step of the selected version itself. */
+      activeManifestAiInvolvement: computed(() =>
+        getStepAiInvolvement(activeManifest()),
       ),
+      /** AI involvement of the file, including the full chain. */
+      fileAiInvolvement: computed(() => getFileAiInvolvement(manifestStore())),
+      /** The signer's declaration that determined the file's AI label, if any. */
+      fileAiDeclaration: computed<AiDeclarationInfo | null>(() => {
+        const source = getFileAiDeclarationSource(manifestStore());
+        if (!source) {
+          return null;
+        }
+        return {
+          involvement: source.involvement,
+          signer: signerOfManifest(source.manifest),
+          validationState: getManifestValidationState(
+            manifestValidationResults()?.get(source.manifest.label ?? ''),
+          ),
+        };
+      }),
+      /** AI declaration made in the selected version itself, if any. */
+      activeManifestAiDeclaration: computed<AiDeclarationInfo | null>(() => {
+        const manifest = activeManifest();
+        const involvement = getAiDeclaration(manifest);
+        if (!manifest || !involvement) {
+          return null;
+        }
+        return {
+          involvement,
+          signer: signerOfManifest(manifest),
+          validationState: getManifestValidationState(
+            manifestValidationResults()?.get(manifest.label ?? ''),
+          ),
+        };
+      }),
       activeManifestIssuer: computed(() => {
         const claim = activeManifest()?.claim;
         if (!claim?.claimGeneratorName) {
@@ -487,8 +584,9 @@ export const VerifyStore = signalStore(
         return store.activeManifest()?.label === label;
       },
 
-      isManifestAiGenerated(manifest?: Manifest | null) {
-        return manifestIsAiGenerated(manifest);
+      /** AI use in the step of this version itself (for the version history). */
+      manifestAiInvolvement(manifest?: Manifest | null) {
+        return getStepAiInvolvement(manifest);
       },
 
       _createFileDataUrl(file: File) {

@@ -1,13 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { VerifyStore } from '@c2pa-mcnl/verify-webapp/validate/data-access';
+import {
+  AiInvolvement,
+  VerifyStore,
+} from '@c2pa-mcnl/verify-webapp/validate/data-access';
 import { VerifyWebappValidateUiDetailManifestList } from './verify-webapp-validate-ui-detail-manifest-list';
 
 const createVerifyStoreStub = () => {
-  const aiGeneratedLabels = signal<string[]>([]);
+  const aiInvolvementByLabel = signal<Record<string, AiInvolvement>>({});
 
   return {
-    aiGeneratedLabels,
+    aiInvolvementByLabel,
     manifestsReversed: signal([
       { label: 'manifest-1', validationResult: null } as {
         label: string;
@@ -15,8 +18,8 @@ const createVerifyStoreStub = () => {
       },
     ]),
     isActiveManifest: () => false,
-    isManifestAiGenerated: (manifest: { label?: string }) =>
-      aiGeneratedLabels().includes(manifest.label ?? ''),
+    manifestAiInvolvement: (manifest: { label?: string }) =>
+      aiInvolvementByLabel()[manifest.label ?? ''] ?? null,
     setActiveManifest: () => undefined,
     getManifestsThumbnailDataUrl: () => null,
     fileDataUrl: signal<string | null>(null),
@@ -76,12 +79,17 @@ describe('VerifyWebappValidateUiDetailManifestList', () => {
     ).toBeNull();
   });
 
-  it('should render the AI badge when the manifest is AI generated', () => {
-    storeStub.aiGeneratedLabels.set(['manifest-1']);
-    fixture.detectChanges();
+  it.each(['generated', 'modified'] as const)(
+    'should render the EU %s badge when the manifest uses AI',
+    (aiInvolvement) => {
+      storeStub.aiInvolvementByLabel.set({ 'manifest-1': aiInvolvement });
+      fixture.detectChanges();
 
-    expect(
-      fixture.nativeElement.querySelector('[data-testid="manifest-ai-badge"]'),
-    ).not.toBeNull();
-  });
+      const badge = fixture.nativeElement.querySelector(
+        '[data-testid="manifest-ai-badge"] [data-testid="ai-badge-pill"]',
+      ) as HTMLElement | null;
+
+      expect(badge?.getAttribute('data-variant')).toBe(aiInvolvement);
+    },
+  );
 });

@@ -136,13 +136,40 @@
     }
 
     <div class="flex flex-col gap-4">
-      @if (store.activeManifestIsAiGenerated()) {
+      @if (store.activeManifestAiInvolvement(); as aiInvolvement) {
         <lib-verify-webapp-shared-ui-ai-badge
           class="py-4 border-y"
+          [variant]="aiInvolvement"
           data-testid="active-manifest-ai-notice"
         >
           <p class="text-xs">
-            Deze afbeelding is gegenereerd met behulp van een AI-tool.
+            @if (store.activeManifestAiDeclaration(); as declaration) {
+              <span data-testid="ai-declaration"
+                >Volgens een verklaring van {{ declaration.signer
+                }}{{ aiDeclarationValidationNote(declaration.validationState) }}
+                is deze content
+                {{
+                  declaration.involvement === 'generated'
+                    ? 'volledig met AI gegenereerd'
+                    : 'gedeeltelijk met AI gewijzigd'
+                }}.</span
+              >
+            } @else {
+              Volgens de vastgelegde herkomstgegevens is in deze versie AI
+              gebruikt om de content
+              @if (aiInvolvement === 'generated') {
+                te genereren.
+              } @else {
+                gedeeltelijk te wijzigen.
+              }
+            }
+            <a
+              routerLink="/about"
+              fragment="ai-labels"
+              class="ml-1 underline underline-offset-2"
+              data-testid="ai-labels-explanation-link"
+              >Hoe bepalen we dit?</a
+            >
           </p>
         </lib-verify-webapp-shared-ui-ai-badge>
       }
@@ -162,12 +189,37 @@
       <div>
         <h4 class="text-sm font-bold">Bewerkingen</h4>
         <ul class="flex flex-col gap-1">
-          @for (assertions of store.getActionAssertions(); track $index) {
-            @for (action of assertions.actions; track $index) {
-              @if (action?.action) {
-                <li class="text-sm">{{ ReadableActions[action.action] }}</li>
+          @for (item of store.activeManifestActionItems(); track $index) {
+            <li class="text-sm" data-testid="manifest-action">
+              @if (item.aiDeclaration) {
+                <span class="font-semibold"
+                  >AI-verklaring door de ondertekenaar:</span
+                >
+                {{
+                  item.aiDeclaration === 'generated'
+                    ? 'volledig met AI gegenereerd'
+                    : 'gedeeltelijk met AI gewijzigd'
+                }}
+              } @else {
+                {{ ReadableActions[item.action] ?? item.action }}
               }
-            }
+              @if (item.digitalSourceType) {
+                <span class="block text-xs text-gray-600"
+                  >Type herkomst:
+                  {{ readableDigitalSourceType(item.digitalSourceType) }}</span
+                >
+              }
+              @if (item.description) {
+                <span class="block text-xs text-gray-600"
+                  >Toelichting: „{{ item.description }}"</span
+                >
+              }
+              @if (item.softwareAgent) {
+                <span class="block text-xs text-gray-600"
+                  >Software: {{ item.softwareAgent }}</span
+                >
+              }
+            </li>
           }
         </ul>
       </div>

@@ -1,17 +1,21 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { VerifyWebappValidateUiDetailFileHandler } from './verify-webapp-validate-ui-detail-file-handler';
 import {
+  AiDeclarationInfo,
+  AiInvolvement,
   ManifestsValidationSummary,
   VerifyStore,
 } from '@c2pa-mcnl/verify-webapp/validate/data-access';
 import { signal } from '@angular/core';
 import { vi } from 'vitest';
+import { provideRouter } from '@angular/router';
 
 const createVerifyStoreStub = () => ({
   fileDataUrl: signal<string | null>(null),
   file: signal<File | null>(null),
   fileDate: signal(''),
-  anyManifestIsAiGenerated: signal(false),
+  fileAiInvolvement: signal<AiInvolvement | null>(null),
+  fileAiDeclaration: signal<AiDeclarationInfo | null>(null),
   manifestsValidationSummary: signal<ManifestsValidationSummary | null>(null),
   setFile: vi.fn(),
 });
@@ -26,7 +30,10 @@ describe('VerifyWebappValidateUiDetailFileHandler', () => {
 
     await TestBed.configureTestingModule({
       imports: [VerifyWebappValidateUiDetailFileHandler],
-      providers: [{ provide: VerifyStore, useValue: storeStub }],
+      providers: [
+        provideRouter([]),
+        { provide: VerifyStore, useValue: storeStub },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(VerifyWebappValidateUiDetailFileHandler);
@@ -82,17 +89,68 @@ describe('VerifyWebappValidateUiDetailFileHandler', () => {
     ).toBeNull();
   });
 
-  it('should render the AI notice when any manifest is AI generated', () => {
-    storeStub.anyManifestIsAiGenerated.set(true);
+  it.each([
+    ['generated', 'volledig met AI gegenereerd'],
+    ['modified', 'gedeeltelijk met AI gewijzigd'],
+    ['involved', 'AI gebruikt'],
+  ] as const)(
+    'should render the EU %s notice for the file',
+    (aiInvolvement, text) => {
+      storeStub.fileAiInvolvement.set(aiInvolvement);
+      fixture.detectChanges();
+
+      const notice = fixture.nativeElement.querySelector(
+        '[data-testid="ai-generated-notice"]',
+      ) as HTMLElement | null;
+
+      expect(
+        notice
+          ?.querySelector('[data-testid="ai-badge-pill"]')
+          ?.getAttribute('data-variant'),
+      ).toBe(aiInvolvement);
+      expect(notice?.textContent).toContain(text);
+      expect(
+        notice
+          ?.querySelector('[data-testid="ai-labels-explanation-link"]')
+          ?.getAttribute('href'),
+      ).toBe('/about#ai-labels');
+    },
+  );
+
+  it('should not mention a declaration when the label follows from the data', () => {
+    storeStub.fileAiInvolvement.set('generated');
     fixture.detectChanges();
 
-    const notice = fixture.nativeElement.querySelector(
-      '[data-testid="ai-generated-notice"]',
-    ) as HTMLElement | null;
-
-    expect(notice).not.toBeNull();
-    expect(notice?.textContent).toContain('AI-tool');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="ai-declaration"]'),
+    ).toBeNull();
   });
+
+  it.each([
+    ['valid', 'Dit label is verklaard door VPRO.'],
+    [
+      'untrusted',
+      'Dit label is verklaard door VPRO (handtekening niet vertrouwd).',
+    ],
+    ['invalid', 'Dit label is verklaard door VPRO (handtekening ongeldig).'],
+  ] as const)(
+    'should name the signer of a %s declaration',
+    (validationState, text) => {
+      storeStub.fileAiInvolvement.set('generated');
+      storeStub.fileAiDeclaration.set({
+        involvement: 'generated',
+        signer: 'VPRO',
+        validationState,
+      });
+      fixture.detectChanges();
+
+      const declaration = fixture.nativeElement.querySelector(
+        '[data-testid="ai-declaration"]',
+      ) as HTMLElement | null;
+
+      expect(declaration?.textContent?.replace(/\s+/g, ' ').trim()).toBe(text);
+    },
+  );
 
   it('should not render a validation summary without manifests', () => {
     fixture.detectChanges();
