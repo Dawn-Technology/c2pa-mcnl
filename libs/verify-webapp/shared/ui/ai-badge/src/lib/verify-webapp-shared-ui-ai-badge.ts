@@ -30,7 +30,9 @@ const DEFAULT_LABELS: Record<AiBadgeVariant, string> = {
   selector: 'lib-verify-webapp-shared-ui-ai-badge',
   templateUrl: './verify-webapp-shared-ui-ai-badge.html',
   styleUrl: './verify-webapp-shared-ui-ai-badge.css',
-  host: { class: 'flex flex-row items-center gap-2' },
+  // Wraps, so a projected explanation moves below the icon when there is not
+  // enough room next to it (narrow columns, mobile).
+  host: { class: 'flex flex-wrap items-center gap-x-3 gap-y-2' },
 })
 export class VerifyWebappSharedUiAiBadge {
   readonly variant = input<AiBadgeVariant>('involved');

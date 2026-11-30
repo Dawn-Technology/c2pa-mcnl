@@ -142,4 +142,7 @@
     </svg>
   }
 </span>
-<ng-content />
+<!-- Explanation next to the icon; at least 12rem wide, otherwise it wraps below. -->
+<div class="min-w-0 flex-1 basis-48 empty:hidden">
+  <ng-content />
+</div>

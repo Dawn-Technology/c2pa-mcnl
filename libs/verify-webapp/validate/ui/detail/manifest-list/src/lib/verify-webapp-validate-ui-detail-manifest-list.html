@@ -52,22 +52,25 @@
         <p class="p-2 text-xs">Geen thumbnails beschikbaar</p>
       }
 
-      <div class="absolute top-2 left-2">
+      <!-- One wrapping row, so the labels move below each other instead of overlapping. -->
+      <div
+        class="absolute inset-x-2 top-2 flex flex-wrap items-start gap-1"
+        data-testid="manifest-labels"
+      >
         <lib-verify-webapp-validate-ui-validation-badge
           [state]="manifestValidationState(manifest.validationResult)"
           textValid="Geverifieerd"
           textUntrusted="Niet vertrouwd"
         />
-      </div>
 
-      @if (store.manifestAiInvolvement(manifest); as aiInvolvement) {
-        <lib-verify-webapp-shared-ui-ai-badge
-          class="absolute top-2 right-2"
-          size="sm"
-          [variant]="aiInvolvement"
-          data-testid="manifest-ai-badge"
-        />
-      }
+        @if (store.manifestAiInvolvement(manifest); as aiInvolvement) {
+          <lib-verify-webapp-shared-ui-ai-badge
+            size="sm"
+            [variant]="aiInvolvement"
+            data-testid="manifest-ai-badge"
+          />
+        }
+      </div>
     </button>
   }
 </div>
