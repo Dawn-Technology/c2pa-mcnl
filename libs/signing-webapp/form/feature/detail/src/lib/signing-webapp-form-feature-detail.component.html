@@ -107,6 +107,39 @@
         }
       </ul>
     </lib-signing-webapp-form-ui-form-group>
+
+    <lib-signing-webapp-form-ui-form-group
+      inputId="aiDeclaration"
+      label="AI-verklaring"
+      description="Verklaar namens de ondertekenaar dat dit bestand met AI is gemaakt of bewerkt, bijvoorbeeld nadat een redactionele controle heeft uitgewezen dat het om een deepfake gaat. De verificatiewebsite toont daarbij wie de verklaring heeft afgegeven."
+      help="ℹ️ Een verklaring kan het AI-label alleen ophogen, nooit verlagen. Een eerder als AI-gegenereerd aangemerkt bestand blijft dus AI-gegenereerd, ook als u hier 'Geen verklaring' of 'Gedeeltelijk' kiest."
+      class="w-full"
+    >
+      <ul class="w-full divide-y divide-gray-200" role="radiogroup">
+        @for (option of aiDeclarationOptions; track option.value) {
+          <li class="flex items-center justify-between gap-4 py-3">
+            <label
+              [for]="'ai-declaration-' + option.value"
+              class="flex flex-col cursor-pointer"
+            >
+              <span class="text-sm font-semibold">{{ option.label }}</span>
+              <span class="text-xs text-gray-500">{{
+                option.description
+              }}</span>
+            </label>
+            <input
+              type="radio"
+              name="aiDeclaration"
+              class="w-5 h-5 shrink-0 cursor-pointer accent-blue-500"
+              [id]="'ai-declaration-' + option.value"
+              [value]="option.value"
+              [checked]="signingModel().aiDeclaration === option.value"
+              (change)="setAiDeclaration(option.value)"
+            />
+          </li>
+        }
+      </ul>
+    </lib-signing-webapp-form-ui-form-group>
   </form>
 
   <footer

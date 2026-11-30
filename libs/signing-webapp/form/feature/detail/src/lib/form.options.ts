@@ -12,6 +12,7 @@ import {
 } from '@c2pa-mcnl/shared/utils/constants';
 import { FormData, VerifiableCredentialIssuer } from './form.model';
 import { ActionType } from '@dawn-technology/c2pa-ts/manifest';
+import { AiDeclaration } from './ai-declaration';
 
 export interface ActionOption {
   label: string;
@@ -69,6 +70,32 @@ export const ACTION_OPTIONS: ActionOption[] = [
     description:
       'Een zichtbaar of onzichtbaar watermerk werd toegepast op het bestand',
     value: ActionType.C2paWatermarked,
+  },
+];
+
+export interface AiDeclarationOption {
+  label: string;
+  description: string;
+  value: AiDeclaration;
+}
+
+export const AI_DECLARATION_OPTIONS: AiDeclarationOption[] = [
+  {
+    label: 'Geen verklaring',
+    description: 'Het AI-label volgt uit de eerder vastgelegde gegevens',
+    value: 'none',
+  },
+  {
+    label: 'Volledig met AI gegenereerd',
+    description:
+      'Het bestand is volledig door AI gemaakt, zonder door mensen gemaakte beelden of geluid',
+    value: 'generated',
+  },
+  {
+    label: 'Gedeeltelijk met AI gewijzigd',
+    description:
+      'Bestaande content is met AI bewerkt of er is AI-content aan toegevoegd',
+    value: 'modified',
   },
 ];
 

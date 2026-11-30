@@ -21,12 +21,14 @@ import {
 } from '@dawn-technology/c2pa-ts/factory';
 import { generateThumbnail } from '@c2pa-mcnl/signing-webapp/shared/utils/helpers';
 import { X509Certificate } from '@peculiar/x509';
+import { AiDeclaration, createAiDeclarationAction } from './ai-declaration';
 
 /**
  * @property assetFile - The image file to which the C2PA manifest will be added
  * @property leafCertificateFile - The PEM file containing the leaf X.509 certificate for signing
  * @property leafCertificateKeyFile - The PEM file containing the private key corresponding to the leaf certificate
  * @property intermediateCertificate - The PEM file containing the intermediate X.509 certificate (if applicable)
+ * @property aiDeclaration - Optional declaration by the signer that the asset is AI-generated or AI-modified
  */
 interface CreateC2paManifestOptions {
   assetFile: File;
@@ -36,6 +38,7 @@ interface CreateC2paManifestOptions {
   verifiableCredentialPrivateKeyFile?: File | null;
   actions?: ActionType[];
   verifiableCredentialIssuer?: string;
+  aiDeclaration?: AiDeclaration;
 }
 
 @Injectable()
@@ -69,7 +72,14 @@ export class SigningWebappFormFeatureDetailService {
       opts.assetFile,
       previousManifest,
     );
-    ActionAssertionFactory.add(manifest, opts.actions);
+    const actionAssertion = ActionAssertionFactory.add(manifest, opts.actions);
+    const aiDeclarationAction = createAiDeclarationAction(
+      opts.aiDeclaration ?? 'none',
+      manifest.claim?.instanceID,
+    );
+    if (aiDeclarationAction) {
+      actionAssertion.actions.push(aiDeclarationAction);
+    }
 
     if (digitalIdentitySigner) {
       await IdentityAssertionFactory.add(
