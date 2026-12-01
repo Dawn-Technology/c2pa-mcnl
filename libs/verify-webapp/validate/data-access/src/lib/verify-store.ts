@@ -237,12 +237,12 @@ export const VerifyStore = signalStore(
               card.status.state,
             );
           }
-
-          return cards.sort(
+          cards.sort(
             (a, b) =>
               identitySortOrder[a.status.state] -
               identitySortOrder[b.status.state],
           );
+          return cards;
         },
       ),
       activeManifestIsAiGenerated: computed(() => {

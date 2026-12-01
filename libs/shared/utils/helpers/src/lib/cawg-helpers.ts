@@ -39,9 +39,10 @@ export type ActiveManifestIdentityCard = {
     type: string;
     value: string;
     provider: string;
-    method: string;
+    method?: string;
     verifiedAt: string;
     verified: boolean;
+    url?: string;
   }>;
 };
 
@@ -188,9 +189,11 @@ export function getIdentityClaimValue(identity: VerifiedIdentity): string {
   );
 }
 
-export function readableIdentityClaimMethod(method?: string): string {
+export function readableIdentityClaimMethod(
+  method?: string,
+): string | undefined {
   if (!method) {
-    return 'Onbekend';
+    return undefined;
   }
 
   return readableIdentityClaimMethodMap[method] ?? method;

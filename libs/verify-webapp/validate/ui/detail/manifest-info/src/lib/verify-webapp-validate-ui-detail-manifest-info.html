@@ -118,10 +118,25 @@
                       <li class="text-sm flex flex-row gap-1">
                         <span class="font-semibold">{{ claim.type }}:</span>
                         <span>{{ claim.value }}</span>
-                        <span class="text-gray-500"
-                          >via {{ claim.provider }}</span
-                        >
-                        <span class="text-gray-500">({{ claim.method }})</span>
+                        <span class="text-gray-500">via</span>
+                        @if (claim.url) {
+                          <span
+                            class="text-sm hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                          >
+                            <a [href]="claim.url" target="_blank">{{
+                              claim.provider
+                            }}</a>
+                          </span>
+                        } @else {
+                          <span class="text-gray-500">{{
+                            claim.provider
+                          }}</span>
+                        }
+                        @if (claim.method) {
+                          <span class="text-gray-500"
+                            >({{ claim.method }})</span
+                          >
+                        }
                       </li>
                     }
                   </ul>
