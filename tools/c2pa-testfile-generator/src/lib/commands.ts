@@ -1,7 +1,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Command } from 'commander';
-import { ExampleFactory } from '@dawn-technology/c2pa-ts/factory';
+import {
+  ExampleFactory,
+  ManifestFactory,
+} from '@dawn-technology/c2pa-ts/factory';
 import {
   createOutputDirectory,
   header,
@@ -21,7 +24,13 @@ const MIME_TYPES: Record<string, string> = {
   '.jpeg': 'image/jpeg',
 };
 
-/** The base image: the given file, or the c2pa-ts test image (500×500 PNG). */
+/**
+ * The base image: the given file, or the c2pa-ts test image (500×500 PNG).
+ *
+ * An input that already has C2PA provenance is rejected: every scenario would
+ * build on its manifests, so the labels would no longer match the expected
+ * results and the histories would get extra versions.
+ */
 async function loadBaseImage(input?: string): Promise<File> {
   if (!input) {
     return ExampleFactory.getTestFile();
@@ -34,13 +43,24 @@ async function loadBaseImage(input?: string): Promise<File> {
       `Unsupported input "${input}": use one of ${Object.keys(MIME_TYPES).join(', ')}`,
     );
   }
-  return new File(
+  const file = new File(
     [new Uint8Array(await fs.readFile(input))],
     path.basename(input),
     {
       type: mimeType,
     },
   );
+
+  const { previousManifest } = await ManifestFactory.build(
+    file,
+    ExampleFactory.getTestSigner(),
+  );
+  if (previousManifest) {
+    throw new Error(
+      `Input "${input}" already contains C2PA provenance: use an image without a C2PA manifest`,
+    );
+  }
+  return file;
 }
 
 async function generateAiLabelFiles(options: AiLabelsOptions): Promise<void> {

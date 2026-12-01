@@ -57,12 +57,21 @@
           }
         }
         @if (store.fileAiDeclaration(); as declaration) {
-          <span data-testid="ai-declaration"
-            >Dit label is verklaard door {{ declaration.signer
-            }}{{
-              aiDeclarationValidationNote(declaration.validationState)
-            }}.</span
-          >
+          @if (declaration.involvement === 'involved') {
+            <span data-testid="ai-declaration"
+              >Dit is gebaseerd op een AI-verklaring van {{ declaration.signer
+              }}{{ aiDeclarationValidationNote(declaration.validationState) }},
+              in een versie waarvan niet vast te stellen is of die in dit
+              bestand is verwerkt.</span
+            >
+          } @else {
+            <span data-testid="ai-declaration"
+              >Dit label is verklaard door {{ declaration.signer
+              }}{{
+                aiDeclarationValidationNote(declaration.validationState)
+              }}.</span
+            >
+          }
         }
         <a
           routerLink="/about"

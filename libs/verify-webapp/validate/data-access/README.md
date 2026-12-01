@@ -80,7 +80,8 @@ A `c2pa.edited.metadata` action without an AI `digitalSourceType` is not a decla
 
 ### File vs. version
 
-- **File** (`fileAiInvolvement`, `getFileAiInvolvement`): the active manifest including its whole chain and declarations. Falls back to `involved` if some manifest records or declares AI but cannot be reached through ingredients. `getFileAiDeclarationSource` returns the declaration that raised the label, if any.
+- **File** (`fileAiInvolvement`, `getFileAiInvolvement`): the active manifest including its whole chain and declarations. Falls back to `involved` if some manifest records or declares AI but cannot be reached through ingredients. `getFileAiDeclarationSource` returns the declaration that raised the label, if any: the one found along the active manifest's chain, never one from an unrelated manifest. For the `involved` fallback it returns the most recent declaration only when declarations are the sole AI evidence, and the UI says that version may not be part of the file.
+- **Performance.** Each traversal traces a manifest once and caches the result, so ingredients shared by several versions (or referenced as both `parentOf` and `componentOf`) do not make the work grow exponentially.
 - **Version** (`manifestAiInvolvement`, `activeManifestAiInvolvement`, `getStepAiInvolvement`): only the AI use recorded or declared by that version itself, so the version history shows _where_ AI was used. A version that only crops or re-signs an AI image has no label of its own. A recorded generation on top of non-AI content is downgraded to `modified`, consistent with the chain rules.
 
 ### Limitations

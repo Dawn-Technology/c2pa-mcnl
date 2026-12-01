@@ -152,6 +152,24 @@ describe('VerifyWebappValidateUiDetailFileHandler', () => {
     },
   );
 
+  it('should say an unlinked declaration may not apply to this file', () => {
+    storeStub.fileAiInvolvement.set('involved');
+    storeStub.fileAiDeclaration.set({
+      involvement: 'involved',
+      signer: 'VPRO',
+      validationState: 'untrusted',
+    });
+    fixture.detectChanges();
+
+    const declaration = fixture.nativeElement.querySelector(
+      '[data-testid="ai-declaration"]',
+    ) as HTMLElement | null;
+
+    expect(declaration?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Dit is gebaseerd op een AI-verklaring van VPRO (handtekening niet vertrouwd), in een versie waarvan niet vast te stellen is of die in dit bestand is verwerkt.',
+    );
+  });
+
   it('should not render a validation summary without manifests', () => {
     fixture.detectChanges();
 

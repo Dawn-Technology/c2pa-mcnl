@@ -418,3 +418,95 @@ describe('AI declarations by a signer', () => {
     expect(getFileAiDeclarationSource(createStore(aiCreation))).toBeNull();
   });
 });
+
+describe('declaration provenance', () => {
+  it('names the declaration in the chain, not a later unrelated one', () => {
+    const store = createStore(
+      photo,
+      {
+        label: 'declaration-a',
+        declaration: TrainedAlgorithmicMedia,
+        ingredients: [{ relationship: ParentOf, manifest: 'photo' }],
+      },
+      {
+        label: 'crop',
+        ingredients: [{ relationship: ParentOf, manifest: 'declaration-a' }],
+      },
+      { label: 'declaration-b', declaration: TrainedAlgorithmicMedia },
+    );
+    const crop = store.manifests[2];
+    Object.assign(store, { getActiveManifest: () => crop });
+
+    expect(getFileAiInvolvement(store)).toBe('generated');
+    expect(getFileAiDeclarationSource(store)).toEqual({
+      involvement: 'generated',
+      manifest: store.manifests[1],
+    });
+  });
+
+  it('names an unreachable declaration when it is the only AI evidence', () => {
+    const store = createStore(
+      photo,
+      { label: 'unlinked-declaration', declaration: TrainedAlgorithmicMedia },
+      {
+        label: 'crop',
+        ingredients: [{ relationship: ParentOf, manifest: 'photo' }],
+      },
+    );
+
+    expect(getFileAiInvolvement(store)).toBe('involved');
+    expect(getFileAiDeclarationSource(store)).toEqual({
+      involvement: 'involved',
+      manifest: store.manifests[1],
+    });
+  });
+
+  it('names no declaration when unreachable manifests also record AI', () => {
+    const store = createStore(
+      photo,
+      { label: 'unlinked-declaration', declaration: TrainedAlgorithmicMedia },
+      { ...aiCreation, label: 'unlinked-ai' },
+      {
+        label: 'crop',
+        ingredients: [{ relationship: ParentOf, manifest: 'photo' }],
+      },
+    );
+
+    expect(getFileAiInvolvement(store)).toBe('involved');
+    expect(getFileAiDeclarationSource(store)).toBeNull();
+  });
+});
+
+describe('traversal cost', () => {
+  it('traces an ingredient referenced twice only once', () => {
+    const depth = 20;
+    const specs: FakeManifestSpec[] = [aiCreation];
+    for (let index = 1; index <= depth; index++) {
+      const previous = specs[index - 1].label;
+      specs.push({
+        label: `edit-${index}`,
+        ingredients: [
+          { relationship: ParentOf, manifest: previous },
+          { relationship: ComponentOf, manifest: previous },
+        ],
+      });
+    }
+    const store = createStore(...specs);
+
+    let lookups = 0;
+    for (const manifest of store.manifests) {
+      const assertions = manifest.assertions as unknown as {
+        getIngredientsByRelationship: (relationship: RelationshipType) => [];
+      };
+      const original = assertions.getIngredientsByRelationship;
+      assertions.getIngredientsByRelationship = (relationship) => {
+        lookups++;
+        return original(relationship);
+      };
+    }
+
+    expect(getFileAiInvolvement(store)).toBe('generated');
+    // Three relationship lookups per manifest, instead of 2^depth traces.
+    expect(lookups).toBe(3 * store.manifests.length);
+  });
+});

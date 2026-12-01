@@ -20,16 +20,47 @@ export type AiInvolvement = 'generated' | 'modified' | 'involved';
 
 type TracedAiInvolvement = Exclude<AiInvolvement, 'involved'> | null;
 
-/** A signer's declaration that raised the AI label of the file. */
+/**
+ * A signer's declaration that raised the AI label of the file. `involved`
+ * means the declaration is in a manifest that cannot be reached through the
+ * ingredients, so its connection to the final content is unknown.
+ */
 export type AiDeclarationSource = {
-  involvement: Exclude<AiInvolvement, 'involved'>;
+  involvement: AiInvolvement;
   manifest: Manifest;
 };
 
-type TraceOptions = {
-  /** Trace only what the content actions recorded, without declarations. */
-  ignoreDeclarations?: boolean;
+/** Result of tracing one manifest and its ingredients. */
+type Trace = {
+  level: TracedAiInvolvement;
+  /**
+   * The manifest whose declaration explains `level`: the most recent
+   * declaration in the traced chain that declares at least `level`.
+   * Always `null` when declarations are ignored.
+   */
+  declaredBy: Manifest | null;
 };
+
+const NO_TRACE: Trace = { level: null, declaredBy: null };
+
+/** State of one traversal of the ingredient graph. */
+type TraceContext = {
+  /** Trace only what the content actions recorded, without declarations. */
+  ignoreDeclarations: boolean;
+  /** Manifests currently being traced, to stop on circular references. */
+  path: Set<Manifest>;
+  /**
+   * Completed traces, so an ingredient referenced more than once (e.g. as
+   * `parentOf` and `componentOf`) is traced once instead of once per path.
+   */
+  cache: Map<Manifest, Trace>;
+};
+
+const createTraceContext = (ignoreDeclarations = false): TraceContext => ({
+  ignoreDeclarations,
+  path: new Set(),
+  cache: new Map(),
+});
 
 const AI_GENERATED_SOURCE_TYPES: ReadonlySet<string> = new Set([
   DigitalSourceType.TrainedAlgorithmicMedia,
@@ -129,23 +160,24 @@ const resolveIngredientManifest = (
 };
 
 /**
- * Chain-aware AI involvement of every ingredient with the given relationship.
- * Ingredients without a resolvable manifest count as `null` (no known AI).
+ * Chain-aware trace of every ingredient with the given relationship.
+ * Ingredients without a resolvable manifest count as no known AI.
  */
-const getIngredientsAiInvolvement = (
+const traceIngredients = (
   manifest: Manifest,
   relationship: RelationshipType,
-  path: Set<Manifest>,
-  options: TraceOptions,
-): TracedAiInvolvement[] =>
+  context: TraceContext,
+): Trace[] =>
   (manifest.assertions?.getIngredientsByRelationship(relationship) ?? []).map(
     (ingredient) =>
       traceAiInvolvement(
         resolveIngredientManifest(manifest, ingredient),
-        path,
-        options,
+        context,
       ),
   );
+
+const levels = (traces: Trace[]): TracedAiInvolvement[] =>
+  traces.map((trace) => trace.level);
 
 /**
  * Whether content that is not AI-generated (human-made or of unknown origin)
@@ -162,68 +194,105 @@ const containsNonAiContent = (
   );
 
 /**
- * `path` holds the manifests currently being traced, to stop on circular
- * references. It is not a global "visited" set, so an ingredient that is
- * referenced twice (e.g. as `parentOf` and `componentOf`) is evaluated both
- * times.
+ * Traces each manifest once per traversal: completed results are cached, and
+ * `context.path` stops circular references. A manifest on a cycle is cached
+ * with the cycle cut where it was first entered; C2PA's hash bindings make
+ * such cycles impossible in a validly signed file.
  */
 const traceAiInvolvement = (
   manifest: Manifest | null | undefined,
-  path: Set<Manifest>,
-  options: TraceOptions,
-): TracedAiInvolvement => {
-  if (!manifest || path.has(manifest)) {
-    return null;
+  context: TraceContext,
+): Trace => {
+  if (!manifest || context.path.has(manifest)) {
+    return NO_TRACE;
   }
-  path.add(manifest);
+  const cached = context.cache.get(manifest);
+  if (cached) {
+    return cached;
+  }
+
+  context.path.add(manifest);
   try {
-    return traceManifest(manifest, path, options);
+    const trace = traceManifest(manifest, context);
+    context.cache.set(manifest, trace);
+    return trace;
   } finally {
-    path.delete(manifest);
+    context.path.delete(manifest);
   }
 };
 
-const traceManifest = (
-  manifest: Manifest,
-  path: Set<Manifest>,
-  options: TraceOptions,
-): TracedAiInvolvement => {
+const traceManifest = (manifest: Manifest, context: TraceContext): Trace => {
   const recorded = getActionAiInvolvement(manifest);
-  const parents = getIngredientsAiInvolvement(
+  const parents = traceIngredients(
     manifest,
     RelationshipType.ParentOf,
-    path,
-    options,
+    context,
   );
-  const components = getIngredientsAiInvolvement(
+  const components = traceIngredients(
     manifest,
     RelationshipType.ComponentOf,
-    path,
-    options,
+    context,
   );
-  const inputs = getIngredientsAiInvolvement(
-    manifest,
-    RelationshipType.InputTo,
-    path,
-    options,
-  );
+  const inputs = traceIngredients(manifest, RelationshipType.InputTo, context);
+  const parentLevels = levels(parents);
+  const componentLevels = levels(components);
 
   // An AI creation, or an edit of one (human or AI, e.g. inpainting), stays
   // fully AI-generated as long as no non-AI content was added.
   const isAiCreation =
-    recorded === 'generated' || parents.includes('generated');
+    recorded === 'generated' || parentLevels.includes('generated');
   let traced: TracedAiInvolvement;
-  if (isAiCreation && !containsNonAiContent(parents, components)) {
+  if (isAiCreation && !containsNonAiContent(parentLevels, componentLevels)) {
     traced = 'generated';
-  } else if (recorded || [...parents, ...components, ...inputs].some(Boolean)) {
+  } else if (
+    recorded ||
+    [...parentLevels, ...componentLevels, ...levels(inputs)].some(Boolean)
+  ) {
     traced = 'modified';
   } else {
     traced = null;
   }
 
-  return options.ignoreDeclarations
-    ? traced
-    : raise(traced, getAiDeclaration(manifest));
+  if (context.ignoreDeclarations) {
+    return { level: traced, declaredBy: null };
+  }
+
+  const declared = getAiDeclaration(manifest);
+  const level = raise(traced, declared);
+  return {
+    level,
+    declaredBy: findDeclaration(manifest, declared, level, [
+      ...parents,
+      ...components,
+      ...inputs,
+    ]),
+  };
+};
+
+/**
+ * The declaration that explains `level`: this manifest's own (the most recent
+ * in its chain) if it declares at least `level`, otherwise one carried up from
+ * an ingredient. A `generated` declaration followed by an added photo still
+ * explains why the result is `modified`.
+ */
+const findDeclaration = (
+  manifest: Manifest,
+  declared: TracedAiInvolvement,
+  level: TracedAiInvolvement,
+  ingredients: Trace[],
+): Manifest | null => {
+  if (!level) {
+    return null;
+  }
+  if (rank(declared) >= rank(level)) {
+    return manifest;
+  }
+  return (
+    ingredients.find(
+      ({ declaredBy }) =>
+        !!declaredBy && rank(getAiDeclaration(declaredBy)) >= rank(level),
+    )?.declaredBy ?? null
+  );
 };
 
 /**
@@ -238,7 +307,8 @@ const traceManifest = (
  */
 export const getManifestAiInvolvement = (
   manifest?: Manifest | null,
-): TracedAiInvolvement => traceAiInvolvement(manifest, new Set(), {});
+): TracedAiInvolvement =>
+  traceAiInvolvement(manifest, createTraceContext()).level;
 
 /**
  * AI involvement of a single step (version) on its own, for the version
@@ -256,24 +326,26 @@ export const getStepAiInvolvement = (
     return raise(recorded, declared);
   }
 
-  const path = new Set([manifest]);
-  const parents = getIngredientsAiInvolvement(
-    manifest,
-    RelationshipType.ParentOf,
-    path,
-    {},
+  const context = createTraceContext();
+  context.path.add(manifest);
+  const parents = levels(
+    traceIngredients(manifest, RelationshipType.ParentOf, context),
   );
-  const components = getIngredientsAiInvolvement(
-    manifest,
-    RelationshipType.ComponentOf,
-    path,
-    {},
+  const components = levels(
+    traceIngredients(manifest, RelationshipType.ComponentOf, context),
   );
   const step = containsNonAiContent(parents, components)
     ? 'modified'
     : 'generated';
   return raise(step, declared);
 };
+
+/** Whether any manifest records or declares AI use. */
+const hasAnyAiEvidence = (manifestStore: ManifestStore): boolean =>
+  manifestStore.manifests.some(
+    (manifest) =>
+      getActionAiInvolvement(manifest) || getAiDeclaration(manifest),
+  );
 
 /**
  * AI involvement of the file: that of its active manifest including the
@@ -292,42 +364,47 @@ export const getFileAiInvolvement = (
     return traced;
   }
 
-  return manifestStore.manifests.some(
-    (manifest) =>
-      getActionAiInvolvement(manifest) || getAiDeclaration(manifest),
-  )
-    ? 'involved'
-    : null;
+  return hasAnyAiEvidence(manifestStore) ? 'involved' : null;
 };
 
 /**
  * The declaration that determined the file's AI label, so the UI can show who
- * declared it. `null` when the label follows from the recorded actions alone.
- * Returns the most recent declaration at or above the file's level: a
- * `generated` declaration followed by an added photo still explains why the
- * file is `modified`.
+ * declared it and whether that signature can be trusted. `null` when the label
+ * follows from the recorded actions alone.
+ *
+ * - Traced label: the declaration found along the active manifest's chain
+ *   (never one from an unrelated manifest), and only if declarations raised
+ *   the label above what the content actions recorded.
+ * - `involved` label: only when declarations in unreachable manifests are the
+ *   sole AI evidence; then the most recent of them.
  */
 export const getFileAiDeclarationSource = (
   manifestStore?: ManifestStore | null,
 ): AiDeclarationSource | null => {
-  const active = manifestStore?.getActiveManifest();
-  if (!manifestStore || !active) {
+  if (!manifestStore) {
     return null;
   }
 
-  const withDeclarations = getManifestAiInvolvement(active);
-  const recordedOnly = traceAiInvolvement(active, new Set(), {
-    ignoreDeclarations: true,
-  });
-  if (!withDeclarations || rank(withDeclarations) <= rank(recordedOnly)) {
-    return null;
+  const active = manifestStore.getActiveManifest();
+  const trace = traceAiInvolvement(active, createTraceContext());
+  if (trace.level) {
+    const recordedOnly = traceAiInvolvement(
+      active,
+      createTraceContext(true),
+    ).level;
+    if (rank(trace.level) <= rank(recordedOnly) || !trace.declaredBy) {
+      return null;
+    }
+    return { involvement: trace.level, manifest: trace.declaredBy };
   }
 
-  const manifest = [...manifestStore.manifests]
+  if (
+    manifestStore.manifests.some((manifest) => getActionAiInvolvement(manifest))
+  ) {
+    return null;
+  }
+  const declaring = [...manifestStore.manifests]
     .reverse()
-    .find(
-      (candidate) =>
-        rank(getAiDeclaration(candidate)) >= rank(withDeclarations),
-    );
-  return manifest ? { involvement: withDeclarations, manifest } : null;
+    .find((manifest) => getAiDeclaration(manifest));
+  return declaring ? { involvement: 'involved', manifest: declaring } : null;
 };

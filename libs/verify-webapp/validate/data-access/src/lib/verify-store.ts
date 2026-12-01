@@ -126,7 +126,8 @@ export const toManifestActionItem = (action: Action): ManifestActionItem => {
 
 /** A signer's AI declaration, with who made it and how far it can be trusted. */
 export type AiDeclarationInfo = {
-  involvement: Exclude<AiInvolvement, 'involved'>;
+  /** `involved`: declared in a version that is not linked to this file. */
+  involvement: AiInvolvement;
   /** Organisation (or common name) from the signing certificate. */
   signer: string;
   validationState: ManifestValidationState;

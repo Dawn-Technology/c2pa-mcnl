@@ -115,7 +115,11 @@
       help="ℹ️ Een verklaring kan het AI-label alleen ophogen, nooit verlagen. Een eerder als AI-gegenereerd aangemerkt bestand blijft dus AI-gegenereerd, ook als u hier 'Geen verklaring' of 'Gedeeltelijk' kiest."
       class="w-full"
     >
-      <ul class="w-full divide-y divide-gray-200" role="radiogroup">
+      <ul
+        class="w-full divide-y divide-gray-200"
+        role="radiogroup"
+        aria-label="AI-verklaring"
+      >
         @for (option of aiDeclarationOptions; track option.value) {
           <li class="flex items-center justify-between gap-4 py-3">
             <label
