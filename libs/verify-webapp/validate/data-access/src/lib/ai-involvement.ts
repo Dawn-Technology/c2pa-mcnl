@@ -271,9 +271,9 @@ const traceManifest = (manifest: Manifest, context: TraceContext): Trace => {
 
 /**
  * The declaration that explains `level`: this manifest's own (the most recent
- * in its chain) if it declares at least `level`, otherwise one carried up from
- * an ingredient. A `generated` declaration followed by an added photo still
- * explains why the result is `modified`.
+ * in its chain) if it declares at least `level`, otherwise the most recent one
+ * carried up from its ingredients. A `generated` declaration followed by an
+ * added photo still explains why the result is `modified`.
  */
 const findDeclaration = (
   manifest: Manifest,
@@ -287,13 +287,30 @@ const findDeclaration = (
   if (rank(declared) >= rank(level)) {
     return manifest;
   }
-  return (
-    ingredients.find(
-      ({ declaredBy }) =>
-        !!declaredBy && rank(getAiDeclaration(declaredBy)) >= rank(level),
-    )?.declaredBy ?? null
-  );
+  const candidates = ingredients
+    .map(({ declaredBy }) => declaredBy)
+    .filter(
+      (candidate): candidate is Manifest =>
+        !!candidate && rank(getAiDeclaration(candidate)) >= rank(level),
+    );
+  return mostRecent(candidates, manifest.parentStore?.manifests ?? []);
 };
+
+/**
+ * The most recent of `candidates`: the one that comes last in the manifest
+ * store, which lists manifests from oldest to newest.
+ */
+const mostRecent = (
+  candidates: Manifest[],
+  storeOrder: Manifest[],
+): Manifest | null =>
+  candidates.reduce<Manifest | null>(
+    (latest, candidate) =>
+      !latest || storeOrder.indexOf(candidate) > storeOrder.indexOf(latest)
+        ? candidate
+        : latest,
+    null,
+  );
 
 /**
  * AI involvement of a manifest including its full ingredient chain:
@@ -338,6 +355,21 @@ export const getStepAiInvolvement = (
     ? 'modified'
     : 'generated';
   return raise(step, declared);
+};
+
+/**
+ * The declaration of this version, only when it determines the version's
+ * label (`getStepAiInvolvement`). A lower declaration next to a higher
+ * recorded AI use does not explain the label, so the UI should then describe
+ * the recorded use instead.
+ */
+export const getStepAiDeclaration = (
+  manifest?: Manifest | null,
+): TracedAiInvolvement => {
+  const declared = getAiDeclaration(manifest);
+  return declared && declared === getStepAiInvolvement(manifest)
+    ? declared
+    : null;
 };
 
 /** Whether any manifest records or declares AI use. */

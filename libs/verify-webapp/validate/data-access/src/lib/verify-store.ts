@@ -27,10 +27,10 @@ import { Asset } from '@dawn-technology/c2pa-ts/asset';
 import { formatDate } from '@angular/common';
 import {
   AiInvolvement,
-  getAiDeclaration,
   getAiDeclarationOfAction,
   getFileAiDeclarationSource,
   getFileAiInvolvement,
+  getStepAiDeclaration,
   getStepAiInvolvement,
 } from './ai-involvement';
 import {
@@ -65,6 +65,14 @@ export type VerifiedManifestStore = ManifestStore & {
 export type VerifiedManifest = Manifest & {
   validationResult?: ValidationResult;
 };
+
+/**
+ * Validation state of a manifest. c2pa-ts' `ValidationFactory` sets
+ * `validationResult` on every manifest it validates (the same result as in
+ * `manifestValidationResults`); all per-version states are read from here.
+ */
+const validationStateOf = (manifest: Manifest): ManifestValidationState =>
+  getManifestValidationState((manifest as VerifiedManifest).validationResult);
 
 type VerifyStoreState = {
   isLoading: boolean;
@@ -102,7 +110,12 @@ export type ManifestActionItem = {
 const STANDARD_AI_DECLARATION_DESCRIPTION = 'Declared by the signer:';
 
 export const toManifestActionItem = (action: Action): ManifestActionItem => {
-  const rawDescription = action.parameters?.description ?? action.description;
+  // The first description that is text: a non-string `parameters.description`
+  // must not hide a valid legacy top-level `description`.
+  const rawDescription = [
+    action.parameters?.description,
+    action.description,
+  ].find((candidate) => typeof candidate === 'string');
   const aiDeclaration = getAiDeclarationOfAction(action);
   const description =
     typeof rawDescription === 'string' &&
@@ -263,7 +276,7 @@ export const VerifyStore = signalStore(
             invalid: 0,
           };
           for (const manifest of manifests) {
-            counts[getManifestValidationState(manifest.validationResult)]++;
+            counts[validationStateOf(manifest)]++;
           }
 
           const state: ManifestValidationState = counts.invalid
@@ -278,6 +291,19 @@ export const VerifyStore = signalStore(
       manifestsReversed: computed(() =>
         [...(manifestStore()?.manifests ?? [])].reverse(),
       ),
+      /**
+       * AI use per version (by label) for the version history, computed once
+       * per file instead of on every change detection.
+       */
+      manifestAiInvolvementByLabel: computed(
+        () =>
+          new Map(
+            (manifestStore()?.manifests ?? []).map((manifest) => [
+              manifest.label ?? '',
+              getStepAiInvolvement(manifest),
+            ]),
+          ),
+      ),
       activeManifestValidationResult: computed(() => {
         const label = activeManifest()?.label;
         if (!label) {
@@ -287,9 +313,6 @@ export const VerifyStore = signalStore(
         return manifestValidationResults()?.get(label) ?? null;
       }),
 
-      getActionAssertions: computed(
-        () => activeManifest()?.assertions?.getActionAssertions() ?? [],
-      ),
       /** All actions of the selected version, flattened, with their details. */
       activeManifestActionItems: computed<ManifestActionItem[]>(() =>
         (activeManifest()?.assertions?.getActionAssertions() ?? [])
@@ -383,24 +406,23 @@ export const VerifyStore = signalStore(
         return {
           involvement: source.involvement,
           signer: signerOfManifest(source.manifest),
-          validationState: getManifestValidationState(
-            manifestValidationResults()?.get(source.manifest.label ?? ''),
-          ),
+          validationState: validationStateOf(source.manifest),
         };
       }),
-      /** AI declaration made in the selected version itself, if any. */
+      /**
+       * AI declaration made in the selected version itself, only when it
+       * determines that version's label (`activeManifestAiInvolvement`).
+       */
       activeManifestAiDeclaration: computed<AiDeclarationInfo | null>(() => {
         const manifest = activeManifest();
-        const involvement = getAiDeclaration(manifest);
+        const involvement = getStepAiDeclaration(manifest);
         if (!manifest || !involvement) {
           return null;
         }
         return {
           involvement,
           signer: signerOfManifest(manifest),
-          validationState: getManifestValidationState(
-            manifestValidationResults()?.get(manifest.label ?? ''),
-          ),
+          validationState: validationStateOf(manifest),
         };
       }),
       activeManifestIssuer: computed(() => {
@@ -587,7 +609,10 @@ export const VerifyStore = signalStore(
 
       /** AI use in the step of this version itself (for the version history). */
       manifestAiInvolvement(manifest?: Manifest | null) {
-        return getStepAiInvolvement(manifest);
+        return (
+          store.manifestAiInvolvementByLabel().get(manifest?.label ?? '') ??
+          null
+        );
       },
 
       _createFileDataUrl(file: File) {

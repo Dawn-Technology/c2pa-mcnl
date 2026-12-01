@@ -65,4 +65,14 @@ describe('toManifestActionItem', () => {
 
     expect(item.description).toBe('Cropped to 16:9');
   });
+
+  it('skips a non-text parameters.description for the legacy description', () => {
+    const item = toManifestActionItem({
+      action: ActionType.C2paCropped,
+      description: 'Cropped to 16:9',
+      parameters: { description: { en: 'Cropped' } },
+    } as unknown as Action);
+
+    expect(item.description).toBe('Cropped to 16:9');
+  });
 });

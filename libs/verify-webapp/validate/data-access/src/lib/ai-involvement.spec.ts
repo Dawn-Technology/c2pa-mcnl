@@ -10,6 +10,7 @@ import {
   getFileAiDeclarationSource,
   getFileAiInvolvement,
   getManifestAiInvolvement,
+  getStepAiDeclaration,
   getStepAiInvolvement,
 } from './ai-involvement';
 
@@ -508,5 +509,64 @@ describe('traversal cost', () => {
     expect(getFileAiInvolvement(store)).toBe('generated');
     // Three relationship lookups per manifest, instead of 2^depth traces.
     expect(lookups).toBe(3 * store.manifests.length);
+  });
+});
+
+describe('getStepAiDeclaration', () => {
+  it('returns the declaration when it sets the version label', () => {
+    const declaring = createStore(photo, {
+      label: 'declaration',
+      declaration: TrainedAlgorithmicMedia,
+      ingredients: [{ relationship: ParentOf, manifest: 'photo' }],
+    }).manifests[1];
+
+    expect(getStepAiDeclaration(declaring)).toBe('generated');
+  });
+
+  it('returns null when recorded AI use sets a higher label', () => {
+    const store = createStore({
+      ...aiCreation,
+      declaration: CompositeWithTrainedAlgorithmicMedia,
+    });
+    const manifest = store.manifests[0];
+
+    expect(getStepAiInvolvement(manifest)).toBe('generated');
+    expect(getStepAiDeclaration(manifest)).toBeNull();
+  });
+
+  it('returns null without a declaration', () => {
+    expect(getStepAiDeclaration(createStore(aiCreation).manifests[0])).toBe(
+      null,
+    );
+  });
+});
+
+describe('declaration recency', () => {
+  it('names the most recent of several declared ingredients', () => {
+    const store = createStore(
+      photo,
+      {
+        label: 'declaration-1',
+        declaration: TrainedAlgorithmicMedia,
+        ingredients: [{ relationship: ParentOf, manifest: 'photo' }],
+      },
+      {
+        label: 'declaration-2',
+        declaration: TrainedAlgorithmicMedia,
+        ingredients: [{ relationship: ParentOf, manifest: 'photo' }],
+      },
+      {
+        label: 'merge',
+        ingredients: [
+          { relationship: ParentOf, manifest: 'declaration-1' },
+          { relationship: ParentOf, manifest: 'declaration-2' },
+        ],
+      },
+    );
+
+    expect(getFileAiDeclarationSource(store)).toEqual({
+      involvement: 'generated',
+      manifest: store.manifests[2],
+    });
   });
 });
