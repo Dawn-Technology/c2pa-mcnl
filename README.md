@@ -1,5 +1,4 @@
 # c2pa-mcnl
-
 [![CI](https://github.com/Dawn-Technology/c2pa-mcnl/actions/workflows/ci.yml/badge.svg)](https://github.com/Dawn-Technology/c2pa-mcnl/actions/workflows/ci.yml)
 ![GitHub License](https://img.shields.io/github/license/Dockbite/c2pa-mcnl)
 ![GitHub Created At](https://img.shields.io/github/created-at/Dockbite/c2pa-mcnl)
@@ -8,7 +7,6 @@
 C2PA implementation for Media Campus Nederland (MCNL) using Digital Verifiable Credentials (DVC) and an independent trust list.
 
 ## Table of Contents
-
 - [Concept & Goals](#concept--goals)
 - [About](#about)
 - [Install](#install)
@@ -22,17 +20,14 @@ C2PA implementation for Media Campus Nederland (MCNL) using Digital Verifiable C
 The goal of this project is to create a proof of concept [C2PA](https://c2pa.org/) (Coalition for Content Provenance and Authenticity) implementation for [MCNL](https://mediacampus.nl/) (Media Campus Nederland). The implementation focuses on the use of Digital Verifiable Credentials (DVC) within the C2PA Manifest, a feature currently absent from the specification. Additionally, the project aims to establish an independently hosted trust list, distinct from the [C2PA Conformance Program](https://c2pa.org/conformance/).
 
 ### Open Source
-
 The project is developed as an [open-source initiative](#license), allowing for community contributions and transparency. Furthermore, we hope to spread knowledge about C2PA and DVCs within the media industry.
 
 ### Independent Trust List
-
 An independently hosted trust list will be created to manage trusted issuers and signers for C2PA manifests. This trust list will be separate from the official C2PA Conformance Program, ensuring independence and flexibility from big tech organizations for Dutch media corporations regarding the entities included in the list.
 
 https://github.com/Dawn-Technology/c2pa-mcnl-trust-list
 
 ### C2PA implementation using JavaScript/TypeScript
-
 The project utilizes JavaScript/TypeScript for the C2PA implementation, leveraging existing libraries and tools to facilitate development and integration.
 
 Creating an SDK of the entire C2PA specification is a complex task. Therefore, the project builds on existing resources, with our SDK as the primary implementation:
@@ -48,11 +43,9 @@ Creating an SDK of the entire C2PA specification is a complex task. Therefore, t
 These resources are used to evolve the SDK with CAWG-compatible functionality and robust certificate chain validation, while keeping alignment with the broader C2PA ecosystem.
 
 ### Verification website
-
-A website similar to the Content Authenticity Initiative's [verify.contentauthenticity.org](https://verify.contentauthenticity.org/) that allows users to upload media files and verify their C2PA manifests. The main difference is that this website will use our own JavaScript/TypeScript implementation and trust list to verify the manifests.
+A website similar to the Content Authenticity Initiative's [verify.contentauthenticity.org](https://verify.contentauthenticity.org/) that allows users to upload media files and verify their C2PA manifests. The main difference is that this website will use our own JavaScript/TypeScript implementation and trust list to verify the manifests. 
 
 ### Signing tool
-
 A web-based signing tool that allows users to upload media files and attach C2PA manifests together with Digital Verifiable Credentials (DVC). Just like the verification website, this tool will use our own JavaScript/TypeScript implementation for the signing process. The main goal of the tool is to demonstrate the use of DVCs within C2PA manifests.
 
 This tool will most likely not be served publicly, as it requires a x509 certificate to sign the manifests. Instead, it will be used for internal testing and demonstration purposes.
@@ -60,7 +53,7 @@ This tool will most likely not be served publicly, as it requires a x509 certifi
 ### Other resources
 
 - [CAWG](https://cawg.io/): Building on the work of the C2PA, the CAWG defines technical standards that empower individuals and organizations to assert attribution of digital content while supporting privacy and transparency.
-- [C2PA n'est pas une pipe](https://mediacampus.nl/app/uploads/2025/06/Rapport-%E2%80%93-C2PA-nest-pas-une-pipe-%E2%80%93-Verkenning-implementatie-C2PA_jun25.pdf): Commissioned by NPO Innovatie (NPO), Media Campus NL, and
+- [C2PA n'est pas une pipe](https://mediacampus.nl/app/uploads/2025/06/Rapport-%E2%80%93-C2PA-nest-pas-une-pipe-%E2%80%93-Verkenning-implementatie-C2PA_jun25.pdf):  Commissioned by NPO Innovatie (NPO), Media Campus NL, and
   Beeld & Geluid, this research investigated whether the C2PA specification is suitable to support NPO's objective in this study: "To combat
   disinformation by ensuring the authenticity of reporting through digital certificates." This investigation
   builds upon the previous Proof of Provenance project (2022) and considers the rapid
@@ -85,18 +78,16 @@ The repository is structured as an Nx monorepo, which allows for efficient manag
   - [c2pa-testfile-generator](./tools/c2pa-testfile-generator/README.md): A CLI tool for generating C2PA-signed test files, e.g. for the AI labelling scenarios.
 
 ### ESLint
-
 With the help of the `@nx/enforce-module-boundaries` rule, this monorepo enforces strict boundaries between different projects and libraries. This ensures that each project only depends on the libraries it is allowed to use, promoting modularity and maintainability.
 
 For more information, see the [Nx documentation on module boundaries](https://nx.dev/docs/technologies/eslint/eslint-plugin/guides/enforce-module-boundaries).
 
 ### Nx
-
-This repository is set up using [Nx](https://nx.dev/?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects), a smart, fast and extensible build system.
+This repository is set up using [Nx](https://nx.dev/?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects), a smart, fast and extensible build system.  
 
 Learn more:
 
-- [Learn more about this workspace setup](https://nx.dev/getting-started/tutorials/angular-monorepo-tutorial?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+- [Learn more about this workspace setup](https://nx.dev/getting-started/tutorials/angular-monorepo-tutorial?utm_source=nx_project&amp;utm_medium=readme&amp;utm_campaign=nx_projects)
 - [Learn about Nx on CI](https://nx.dev/ci/intro/ci-with-nx?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
 - [Releasing Packages with Nx release](https://nx.dev/features/manage-releases?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
 - [What are Nx plugins?](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
@@ -105,8 +96,7 @@ Learn more:
 ## Install
 
 ### Prequisites
-
-- [Node.js](https://nodejs.org/en/download/)
+- [Node.js](https://nodejs.org/en/download/) 
 - [PNPM](https://pnpm.io/installation)
 - [Nx](https://nx.dev/docs/getting-started/installation)
 
@@ -128,12 +118,11 @@ pnpm install
 ```
 
 ## Usage
-
 For detailed information about the individual applications and tools, please refer to their respective README files as linked in the [Structure](#structure) section above.
 
 _Prefix commands with `pnpm` if Nx is not installed globally._
-
 ### Running the development server for the signing web application:
+
 
 ```bash
 nx serve signing-webapp
@@ -154,7 +143,6 @@ nx run c2pa-testfile-generator:help
 ```
 
 ### Project graph
-
 To visualize the dependencies between projects in this monorepo, you can use the Nx project graph:
 
 ```bash
@@ -208,6 +196,7 @@ nx affected -t test lint
 Contributions are welcome! Please feel free to submit a Pull Request. For major changes, please open an issue first to discuss what you would like to change.
 
 Please make sure to update tests as appropriate and follow the existing code style.
+
 
 ## License
 

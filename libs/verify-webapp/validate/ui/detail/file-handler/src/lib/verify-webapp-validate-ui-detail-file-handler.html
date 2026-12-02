@@ -38,62 +38,8 @@
     </div>
   }
 
-  @if (store.fileAiInvolvement(); as aiInvolvement) {
-    <lib-verify-webapp-shared-ui-ai-badge
-      [variant]="aiInvolvement"
-      data-testid="ai-generated-notice"
-    >
-      <p class="text-xs">
-        Volgens de vastgelegde herkomstgegevens
-        @switch (aiInvolvement) {
-          @case ('generated') {
-            is dit bestand volledig met AI gegenereerd.
-          }
-          @case ('modified') {
-            is dit bestand gedeeltelijk met AI gewijzigd.
-          }
-          @default {
-            is bij het maken van dit bestand AI gebruikt.
-          }
-        }
-        @if (store.fileAiDeclaration(); as declaration) {
-          @if (declaration.involvement === 'involved') {
-            <span data-testid="ai-declaration"
-              >Dit is gebaseerd op een AI-verklaring van {{ declaration.signer
-              }}{{ aiDeclarationValidationNote(declaration.validationState) }},
-              in een versie waarvan niet vast te stellen is of die in dit
-              bestand is verwerkt.</span
-            >
-          } @else if (declaration.declared === declaration.involvement) {
-            <span data-testid="ai-declaration"
-              >Dit label is verklaard door {{ declaration.signer
-              }}{{
-                aiDeclarationValidationNote(declaration.validationState)
-              }}.</span
-            >
-          } @else {
-            <!-- The declared level is higher than the label: content without
-                 AI was added after the declaration. -->
-            <span data-testid="ai-declaration"
-              >{{ declaration.signer
-              }}{{
-                aiDeclarationValidationNote(declaration.validationState)
-              }}
-              verklaarde dit bestand als volledig met AI gegenereerd; daarna is
-              er content zonder AI aan toegevoegd.</span
-            >
-          }
-        }
-        <a
-          routerLink="/about"
-          fragment="ai-labels"
-          class="ml-1 underline underline-offset-2"
-          data-testid="ai-labels-explanation-link"
-          >Hoe bepalen we dit?</a
-        >
-      </p>
-    </lib-verify-webapp-shared-ui-ai-badge>
-  }
+  <!-- Extra information about the file, e.g. the AI notice, projected by the page. -->
+  <ng-content />
 
   <hr class="border-gray-300 -mx-6" />
 
