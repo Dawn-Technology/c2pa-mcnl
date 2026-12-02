@@ -18,7 +18,7 @@ Files are written to `output/c2pa-testfile-generator/<timestamp>/` (ignored by g
 # Custom output directory
 nx run c2pa-testfile-generator:ai-labels -- --output ./my-testfiles
 
-# Use your own base image (.png, .jpg) instead of the c2pa-ts test image
+# Use your own base image (.png, .jpg) instead of the generated landscape
 nx run c2pa-testfile-generator:ai-labels -- --input ./photo.jpg
 ```
 
@@ -42,6 +42,7 @@ Files 5, 6 and 8 also name the signer of the declaration. File 7 shows that a de
 - **Signer:** every version is signed with the c2pa-ts test signer (`ExampleFactory.getTestSigner()`, organisation "My Company"). It is not on any trust list, so all signatures show as untrusted.
 - **Creation vs. edit:** a version whose first action is `c2pa.created` is recorded as a new creation, the way an AI generator would record it: no ingredient. Every other version is recorded as an edit, the way the signing webapp does it: `c2pa.opened` with the previous file as `parentOf` ingredient.
 - **"Photo":** a signed version without AI actions. These are not real camera files.
+- **Default image:** without `--input`, every scenario gets a generated landscape (480×320 PNG, `src/lib/test-image.ts`) in its own colour, so the files are easy to tell apart in the verify webapp.
 - **Input without C2PA:** an `--input` that already has a C2PA manifest is rejected, because every scenario would build on it and the expected labels would no longer hold.
 - **Thumbnails:** the base image itself is embedded as thumbnail, so a large `--input` gives large files.
 

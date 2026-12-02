@@ -12,6 +12,7 @@ import {
 } from '@c2pa-mcnl/shared/utils/cli';
 import { AI_LABEL_SCENARIOS } from './ai-label-scenarios';
 import { signVersion } from './sign';
+import { createTestImage } from './test-image';
 
 interface AiLabelsOptions {
   output?: string;
@@ -25,17 +26,14 @@ const MIME_TYPES: Record<string, string> = {
 };
 
 /**
- * The base image: the given file, or the c2pa-ts test image (500×500 PNG).
+ * The base image given with `--input`. Without it, every scenario gets its
+ * own generated landscape (`createTestImage`).
  *
  * An input that already has C2PA provenance is rejected: every scenario would
  * build on its manifests, so the labels would no longer match the expected
  * results and the histories would get extra versions.
  */
-async function loadBaseImage(input?: string): Promise<File> {
-  if (!input) {
-    return ExampleFactory.getTestFile();
-  }
-
+async function loadBaseImage(input: string): Promise<File> {
   const extension = path.extname(input).toLowerCase();
   const mimeType = MIME_TYPES[extension];
   if (!mimeType) {
@@ -70,14 +68,14 @@ async function generateAiLabelFiles(options: AiLabelsOptions): Promise<void> {
     'c2pa-testfile-generator',
     options.output,
   );
-  const base = await loadBaseImage(options.input);
-  const extension = base.type === 'image/png' ? 'png' : 'jpg';
+  const input = options.input ? await loadBaseImage(options.input) : undefined;
 
-  for (const scenario of AI_LABEL_SCENARIOS) {
+  for (const [index, scenario] of AI_LABEL_SCENARIOS.entries()) {
+    const extension = !input || input.type === 'image/png' ? 'png' : 'jpg';
     const fileName = `${scenario.name}.${extension}`;
-    let file = new File([await base.arrayBuffer()], fileName, {
-      type: base.type,
-    });
+    let file = input
+      ? new File([await input.arrayBuffer()], fileName, { type: input.type })
+      : createTestImage(fileName, index, AI_LABEL_SCENARIOS.length);
     for (const actions of scenario.versions) {
       file = await signVersion(file, actions);
     }
@@ -121,7 +119,7 @@ export function setupCLI(): Command {
     )
     .option(
       '-i, --input <file>',
-      'Base image (.png, .jpg); defaults to the c2pa-ts test image',
+      'Base image (.png, .jpg); defaults to a generated landscape, in a different colour per scenario',
     )
     .action(generateAiLabelFiles);
 
