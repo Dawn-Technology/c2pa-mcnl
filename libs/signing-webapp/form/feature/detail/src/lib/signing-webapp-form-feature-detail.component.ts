@@ -15,6 +15,7 @@ import { SigningWebappFormUiUploadFileInputComponent } from '@c2pa-mcnl/signing-
 import { FormModel } from './form.model';
 import {
   ACTION_OPTIONS,
+  AI_DECLARATION_OPTIONS,
   CERTIFICATE_MAX_SIZE,
   CERTIFICATE_MIME_TYPES,
   FormOptions,
@@ -23,6 +24,7 @@ import {
   VC_ISSUERS,
 } from './form.options';
 import { ActionType } from '@dawn-technology/c2pa-ts/manifest';
+import { AiDeclaration } from './ai-declaration';
 import { NgStyle } from '@angular/common';
 import { SigningWebappFormUiFormGroup } from '@c2pa-mcnl/signing-webapp/form/ui/form-group';
 import {
@@ -127,6 +129,7 @@ zGH8APsZpMMoeUQXGEYipO375Pds5j0kG4WiW0xyaQmfwI5yoikfs7/s
   assetMimeTypes = ASSET_MIME_TYPES;
   assetMaxSize = ASSET_MAX_SIZE;
   actionOptions = ACTION_OPTIONS;
+  aiDeclarationOptions = AI_DECLARATION_OPTIONS;
   isDevelopmentMode = isDevMode();
   isPrefillLoading = false;
 
@@ -172,6 +175,7 @@ zGH8APsZpMMoeUQXGEYipO375Pds5j0kG4WiW0xyaQmfwI5yoikfs7/s
       verifiableCredentialPrivateKeyFile: model.verifiableCredentialPrivateKey,
       actions: model.actionsToBeAdded,
       verifiableCredentialIssuer: model.verifiableCredentialIssuer,
+      aiDeclaration: model.aiDeclaration,
     });
 
     const url = URL.createObjectURL(file);
@@ -242,6 +246,10 @@ zGH8APsZpMMoeUQXGEYipO375Pds5j0kG4WiW0xyaQmfwI5yoikfs7/s
       return { ...model, actionsToBeAdded: updated };
     });
   }
+  setAiDeclaration(aiDeclaration: AiDeclaration): void {
+    this.signingModel.update((model) => ({ ...model, aiDeclaration }));
+  }
+
   private createPrefillFile(prefillFile: DevPrefillFile): File {
     return new File([prefillFile.content], prefillFile.fileName, {
       type: prefillFile.mimeType,

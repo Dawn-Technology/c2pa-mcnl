@@ -1,0 +1,13 @@
+{
+  "name": "verify-webapp-validate-ui-detail-ai-notice",
+  "$schema": "../../../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/verify-webapp/validate/ui/detail/ai-notice/src",
+  "prefix": "lib",
+  "projectType": "library",
+  "tags": ["scope:verify-webapp", "type:ui"],
+  "targets": {
+    "lint": {
+      "executor": "@nx/eslint:lint"
+    }
+  }
+}

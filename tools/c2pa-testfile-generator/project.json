@@ -1,0 +1,44 @@
+{
+  "name": "c2pa-testfile-generator",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "tools/c2pa-testfile-generator/src",
+  "projectType": "library",
+  "tags": ["type:tool", "runtime:node"],
+  "targets": {
+    "build": {
+      "executor": "@nx/esbuild:esbuild",
+      "outputs": ["{options.outputPath}"],
+      "dependsOn": ["^build"],
+      "options": {
+        "outputPath": "dist/tools/c2pa-testfile-generator",
+        "main": "tools/c2pa-testfile-generator/src/index.ts",
+        "tsConfig": "tools/c2pa-testfile-generator/tsconfig.lib.json",
+        "outputFileName": "index.js",
+        "platform": "node",
+        "format": ["esm"],
+        "bundle": true,
+        "assets": [],
+        "thirdParty": true,
+        "esbuildOptions": {
+          "banner": {
+            "js": "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);"
+          }
+        }
+      }
+    },
+    "help": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node dist/tools/c2pa-testfile-generator/index.js --help"
+      }
+    },
+    "ai-labels": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node dist/tools/c2pa-testfile-generator/index.js ai-labels"
+      }
+    }
+  }
+}

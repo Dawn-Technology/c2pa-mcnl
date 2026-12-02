@@ -6,10 +6,15 @@ import {
 } from '@c2pa-mcnl/shared/utils/constants';
 import { VerifyStore } from '@c2pa-mcnl/verify-webapp/validate/data-access';
 import { VerifyWebappValidateUiFileCard } from '@c2pa-mcnl/verify-webapp/validate/ui/file-card';
+import { VerifyWebappValidateUiValidationBadge } from '@c2pa-mcnl/verify-webapp/validate/ui/validation-badge';
 
 @Component({
   selector: 'lib-verify-webapp-validate-ui-detail-file-handler',
-  imports: [FileUploadComponent, VerifyWebappValidateUiFileCard],
+  imports: [
+    FileUploadComponent,
+    VerifyWebappValidateUiFileCard,
+    VerifyWebappValidateUiValidationBadge,
+  ],
   templateUrl: './verify-webapp-validate-ui-detail-file-handler.html',
   styleUrl: './verify-webapp-validate-ui-detail-file-handler.css',
 })

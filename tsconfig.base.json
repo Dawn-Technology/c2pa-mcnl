@@ -93,6 +93,12 @@
       ],
       "@c2pa-mcnl/verify-webapp/validate/feature/why": [
         "./libs/verify-webapp/validate/feature/why/src/index.ts"
+      ],
+      "@c2pa-mcnl/verify-webapp/shared/ui/ai-badge": [
+        "./libs/verify-webapp/shared/ui/ai-badge/src/index.ts"
+      ],
+      "@c2pa-mcnl/verify-webapp/validate/ui/detail/ai-notice": [
+        "./libs/verify-webapp/validate/ui/detail/ai-notice/src/index.ts"
       ]
     }
   },
