@@ -203,22 +203,6 @@
               } @else {
                 {{ ReadableActions[item.action] ?? item.action }}
               }
-              @if (item.digitalSourceType) {
-                <span class="block text-xs text-gray-600"
-                  >Type herkomst:
-                  {{ readableDigitalSourceType(item.digitalSourceType) }}</span
-                >
-              }
-              @if (item.description) {
-                <span class="block text-xs text-gray-600"
-                  >Toelichting: „{{ item.description }}"</span
-                >
-              }
-              @if (item.softwareAgent) {
-                <span class="block text-xs text-gray-600"
-                  >Software: {{ item.softwareAgent }}</span
-                >
-              }
             </li>
           }
         </ul>
