@@ -2,11 +2,11 @@ import {
   Action,
   ActionType,
   DigitalSourceType,
-  IngredientAssertion,
   Manifest,
   ManifestStore,
   RelationshipType,
 } from '@dawn-technology/c2pa-ts/manifest';
+import { resolveIngredientManifest } from './version-chain';
 
 /**
  * Degree of AI involvement, following the EU icons for labelling
@@ -70,14 +70,6 @@ const AI_GENERATED_SOURCE_TYPES: ReadonlySet<string> = new Set([
 const AI_MODIFIED_SOURCE_TYPES: ReadonlySet<string> = new Set([
   DigitalSourceType.CompositeWithTrainedAlgorithmicMedia,
 ]);
-
-/**
- * Captures the manifest label from an ingredient reference. v3 ingredients
- * (`activeManifest`) point to the manifest (`self#jumbf=/c2pa/<label>`),
- * v1/v2 ingredients (`c2pa_manifest`) to its claim
- * (`self#jumbf=/c2pa/<label>/c2pa.claim.v2`).
- */
-const MANIFEST_URI_PATTERN = /^self#jumbf=\/?c2pa\/([^/]+)(?:\/.*)?$/;
 
 const RANK: Record<NonNullable<TracedAiInvolvement>, number> = {
   modified: 1,
@@ -149,15 +141,6 @@ export const getAiDeclaration = (
       .filter(isAiDeclarationAction)
       .map((action) => getSourceTypeAiInvolvement(action.digitalSourceType)),
   );
-
-const resolveIngredientManifest = (
-  manifest: Manifest,
-  ingredient: IngredientAssertion,
-): Manifest | undefined => {
-  const uri = ingredient.activeManifest?.uri ?? ingredient.c2pa_manifest?.uri;
-  const label = uri ? MANIFEST_URI_PATTERN.exec(uri)?.[1] : undefined;
-  return label ? manifest.parentStore?.getManifestByLabel(label) : undefined;
-};
 
 /**
  * Chain-aware trace of every ingredient with the given relationship.

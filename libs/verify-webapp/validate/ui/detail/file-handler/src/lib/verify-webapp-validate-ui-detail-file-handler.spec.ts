@@ -139,6 +139,7 @@ describe('VerifyWebappValidateUiDetailFileHandler', () => {
       storeStub.fileAiInvolvement.set('generated');
       storeStub.fileAiDeclaration.set({
         involvement: 'generated',
+        declared: 'generated',
         signer: 'VPRO',
         validationState,
       });
@@ -156,6 +157,7 @@ describe('VerifyWebappValidateUiDetailFileHandler', () => {
     storeStub.fileAiInvolvement.set('involved');
     storeStub.fileAiDeclaration.set({
       involvement: 'involved',
+      declared: 'generated',
       signer: 'VPRO',
       validationState: 'untrusted',
     });
@@ -167,6 +169,25 @@ describe('VerifyWebappValidateUiDetailFileHandler', () => {
 
     expect(declaration?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
       'Dit is gebaseerd op een AI-verklaring van VPRO (handtekening niet vertrouwd), in een versie waarvan niet vast te stellen is of die in dit bestand is verwerkt.',
+    );
+  });
+
+  it('should not attribute a lower label to a higher declaration', () => {
+    storeStub.fileAiInvolvement.set('modified');
+    storeStub.fileAiDeclaration.set({
+      involvement: 'modified',
+      declared: 'generated',
+      signer: 'VPRO',
+      validationState: 'valid',
+    });
+    fixture.detectChanges();
+
+    const declaration = fixture.nativeElement.querySelector(
+      '[data-testid="ai-declaration"]',
+    ) as HTMLElement | null;
+
+    expect(declaration?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'VPRO verklaarde dit bestand als volledig met AI gegenereerd; daarna is er content zonder AI aan toegevoegd.',
     );
   });
 

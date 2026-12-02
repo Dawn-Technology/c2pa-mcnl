@@ -27,12 +27,14 @@ import { Asset } from '@dawn-technology/c2pa-ts/asset';
 import { formatDate } from '@angular/common';
 import {
   AiInvolvement,
+  getAiDeclaration,
   getAiDeclarationOfAction,
   getFileAiDeclarationSource,
   getFileAiInvolvement,
   getStepAiDeclaration,
   getStepAiInvolvement,
 } from './ai-involvement';
+import { getVersionChain } from './version-chain';
 import {
   ActiveManifestIdentityCard,
   getManifestValidationState,
@@ -90,57 +92,37 @@ type VerifyStoreState = {
   error?: unknown;
 };
 
-/** One recorded action of a manifest, with the details shown in the UI. */
+/** One recorded action of a manifest, as listed under "Bewerkingen". */
 export type ManifestActionItem = {
   action: string;
+  /**
+   * IPTC digital source type of the action's result, e.g. a trained AI
+   * model: shows where AI was used.
+   */
   digitalSourceType?: string;
-  /** `parameters.description` (or the legacy top-level `description`). */
-  description?: string;
-  softwareAgent?: string;
   /** Set when the action is a signer's AI declaration. */
   aiDeclaration: Exclude<AiInvolvement, 'involved'> | null;
 };
 
-/**
- * Prefix of the fixed English description the signing webapp adds to an AI
- * declaration (see `createAiDeclarationAction`). The UI already states the
- * declaration in Dutch, so this text is hidden; a custom description from
- * another signer is still shown.
- */
-const STANDARD_AI_DECLARATION_DESCRIPTION = 'Declared by the signer:';
-
-export const toManifestActionItem = (action: Action): ManifestActionItem => {
-  // The first description that is text: a non-string `parameters.description`
-  // must not hide a valid legacy top-level `description`.
-  const rawDescription = [
-    action.parameters?.description,
-    action.description,
-  ].find((candidate) => typeof candidate === 'string');
-  const aiDeclaration = getAiDeclarationOfAction(action);
-  const description =
-    typeof rawDescription === 'string' &&
-    !(
-      aiDeclaration &&
-      rawDescription.startsWith(STANDARD_AI_DECLARATION_DESCRIPTION)
-    )
-      ? rawDescription
-      : undefined;
-  const agent = action.softwareAgent;
-  return {
-    action: action.action,
-    digitalSourceType: action.digitalSourceType,
-    description,
-    softwareAgent: agent
-      ? [agent.name, agent.version].filter(Boolean).join(' ')
-      : undefined,
-    aiDeclaration,
-  };
-};
+export const toManifestActionItem = (action: Action): ManifestActionItem => ({
+  action: action.action,
+  digitalSourceType: action.digitalSourceType,
+  aiDeclaration: getAiDeclarationOfAction(action),
+});
 
 /** A signer's AI declaration, with who made it and how far it can be trusted. */
 export type AiDeclarationInfo = {
-  /** `involved`: declared in a version that is not linked to this file. */
+  /**
+   * The label this declaration explains. `involved`: declared in a version
+   * that is not linked to this file.
+   */
   involvement: AiInvolvement;
+  /**
+   * What the signer declared. Can be higher than `involvement` when content
+   * without AI was added later (a `generated` declaration, then a photo
+   * placed into it, makes the file `modified`).
+   */
+  declared: Exclude<AiInvolvement, 'involved'>;
   /** Organisation (or common name) from the signing certificate. */
   signer: string;
   validationState: ManifestValidationState;
@@ -265,7 +247,9 @@ export const VerifyStore = signalStore(
       }),
       manifestsValidationSummary: computed<ManifestsValidationSummary | null>(
         () => {
-          const manifests = manifestStore()?.manifests ?? [];
+          // Only the versions of the file itself: not the manifests of placed
+          // content or unrelated manifests, which have their own signers.
+          const manifests = getVersionChain(manifestStore());
           if (!manifests.length) {
             return null;
           }
@@ -292,14 +276,15 @@ export const VerifyStore = signalStore(
         [...(manifestStore()?.manifests ?? [])].reverse(),
       ),
       /**
-       * AI use per version (by label) for the version history, computed once
-       * per file instead of on every change detection.
+       * AI use per version for the version history, computed once per file
+       * instead of on every change detection. Keyed on the manifest itself,
+       * so manifests without a label do not share an entry.
        */
-      manifestAiInvolvementByLabel: computed(
+      manifestAiInvolvementByManifest: computed(
         () =>
-          new Map(
+          new Map<Manifest, ReturnType<typeof getStepAiInvolvement>>(
             (manifestStore()?.manifests ?? []).map((manifest) => [
-              manifest.label ?? '',
+              manifest,
               getStepAiInvolvement(manifest),
             ]),
           ),
@@ -403,8 +388,13 @@ export const VerifyStore = signalStore(
         if (!source) {
           return null;
         }
+        const declared = getAiDeclaration(source.manifest);
+        if (!declared) {
+          return null;
+        }
         return {
           involvement: source.involvement,
+          declared,
           signer: signerOfManifest(source.manifest),
           validationState: validationStateOf(source.manifest),
         };
@@ -421,6 +411,7 @@ export const VerifyStore = signalStore(
         }
         return {
           involvement,
+          declared: involvement,
           signer: signerOfManifest(manifest),
           validationState: validationStateOf(manifest),
         };
@@ -609,10 +600,9 @@ export const VerifyStore = signalStore(
 
       /** AI use in the step of this version itself (for the version history). */
       manifestAiInvolvement(manifest?: Manifest | null) {
-        return (
-          store.manifestAiInvolvementByLabel().get(manifest?.label ?? '') ??
-          null
-        );
+        return manifest
+          ? (store.manifestAiInvolvementByManifest().get(manifest) ?? null)
+          : null;
       },
 
       _createFileDataUrl(file: File) {

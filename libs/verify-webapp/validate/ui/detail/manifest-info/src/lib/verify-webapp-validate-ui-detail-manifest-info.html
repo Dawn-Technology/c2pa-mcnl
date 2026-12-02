@@ -202,6 +202,17 @@
                 }}
               } @else {
                 {{ ReadableActions[item.action] ?? item.action }}
+                <!-- On the same line, so the list stays one line per action. -->
+                @if (item.digitalSourceType) {
+                  <span
+                    class="text-xs text-gray-600"
+                    data-testid="manifest-action-source-type"
+                    >·
+                    {{
+                      readableDigitalSourceType(item.digitalSourceType)
+                    }}</span
+                  >
+                }
               }
             </li>
           }

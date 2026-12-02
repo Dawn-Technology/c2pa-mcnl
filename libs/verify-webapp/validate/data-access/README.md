@@ -82,6 +82,7 @@ A `c2pa.edited.metadata` action without an AI `digitalSourceType` is not a decla
 
 - **File** (`fileAiInvolvement`, `getFileAiInvolvement`): the active manifest including its whole chain and declarations. Falls back to `involved` if some manifest records or declares AI but cannot be reached through ingredients. `getFileAiDeclarationSource` returns the declaration that raised the label, if any: the one found along the active manifest's chain, never one from an unrelated manifest. For the `involved` fallback it returns the most recent declaration only when declarations are the sole AI evidence, and the UI says that version may not be part of the file.
 - **Performance.** Each traversal traces a manifest once and caches the result, so ingredients shared by several versions (or referenced as both `parentOf` and `componentOf`) do not make the work grow exponentially.
+- **Validation summary** (`manifestsValidationSummary`): counts only the versions of the file itself (`getVersionChain`: the active manifest and its `parentOf` ancestors). Manifests of placed content (`componentOf`), model inputs and unrelated manifests have their own signers and are not counted.
 - **Version** (`manifestAiInvolvement`, `activeManifestAiInvolvement`, `getStepAiInvolvement`): only the AI use recorded or declared by that version itself, so the version history shows _where_ AI was used. A version that only crops or re-signs an AI image has no label of its own. A recorded generation on top of non-AI content is downgraded to `modified`, consistent with the chain rules.
 
 ### Limitations
@@ -91,10 +92,12 @@ A `c2pa.edited.metadata` action without an AI `digitalSourceType` is not a decla
 - Recorded AI use counts the same regardless of validation state; only declarations show it.
 - Old ingredients (v1) have no `inputTo`; tools may have used `parentOf` instead, which yields `modified`.
 - Other C2PA viewers do not know the declaration convention. They see a metadata edit with an AI source type, which most of them show as AI use.
+- **Known risk: declarations by other tools.** Any `c2pa.edited.metadata` action with an AI `digitalSourceType` is read as a signer's declaration about the whole asset; the signing webapp's own marker (the `Declared by the signer:` description) is not required. The C2PA spec allows a tool to record AI-generated metadata (e.g. an AI-written caption) exactly this way, which would then wrongly label the content as AI. No tool is known to do this yet. If it happens, mark our declarations with a dedicated action parameter (check first that c2pa-ts keeps it when writing and reading) and only accept those.
 
 ### Tests
 
 - `ai-involvement.spec.ts`: the rules above, on hand-built manifest stores.
+- `version-chain.spec.ts`: which manifests count as versions of the file.
 - `ai-involvement.integration.spec.ts`: signs a file with c2pa-ts (with and without a declaration), reads it back and checks the labels. Runs in the Node environment, because jsdom's `File` lacks `arrayBuffer()`.
 - Manual testing in the GUI: `nx run c2pa-testfile-generator:ai-labels` generates a test file per scenario, see the [tool README](../../../../tools/c2pa-testfile-generator/README.md).
 

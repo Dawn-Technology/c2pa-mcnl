@@ -64,12 +64,23 @@
               in een versie waarvan niet vast te stellen is of die in dit
               bestand is verwerkt.</span
             >
-          } @else {
+          } @else if (declaration.declared === declaration.involvement) {
             <span data-testid="ai-declaration"
               >Dit label is verklaard door {{ declaration.signer
               }}{{
                 aiDeclarationValidationNote(declaration.validationState)
               }}.</span
+            >
+          } @else {
+            <!-- The declared level is higher than the label: content without
+                 AI was added after the declaration. -->
+            <span data-testid="ai-declaration"
+              >{{ declaration.signer
+              }}{{
+                aiDeclarationValidationNote(declaration.validationState)
+              }}
+              verklaarde dit bestand als volledig met AI gegenereerd; daarna is
+              er content zonder AI aan toegevoegd.</span
             >
           }
         }
