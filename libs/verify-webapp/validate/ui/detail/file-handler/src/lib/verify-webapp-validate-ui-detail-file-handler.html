@@ -14,6 +14,33 @@
     <p>Geen preview beschikbaar voor dit bestand</p>
   }
 
+  @if (store.manifestsValidationSummary(); as summary) {
+    <div
+      class="flex flex-col items-start gap-2"
+      data-testid="validation-summary"
+    >
+      <lib-verify-webapp-validate-ui-validation-badge
+        [state]="summary.state"
+        textValid="Alle versies geverifieerd"
+        textUntrusted="Niet alle versies vertrouwd"
+        textInvalid="Niet alle versies geldig"
+      />
+      <p class="text-xs">
+        {{ summary.valid }} van {{ summary.total }}
+        {{ summary.total === 1 ? 'versie' : 'versies' }} geverifieerd
+        @if (summary.untrusted) {
+          · {{ summary.untrusted }} niet vertrouwd
+        }
+        @if (summary.invalid) {
+          · {{ summary.invalid }} ongeldig
+        }
+      </p>
+    </div>
+  }
+
+  <!-- Extra information about the file, e.g. the AI notice, projected by the page. -->
+  <ng-content />
+
   <hr class="border-gray-300 -mx-6" />
 
   <h3 class="text-sm">Selecteer een ander bestand</h3>

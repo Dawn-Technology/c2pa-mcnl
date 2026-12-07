@@ -75,6 +75,7 @@ The repository is structured as an Nx monorepo, which allows for efficient manag
 - `./tools`
   - [did-generator](./tools/did-generator/README.md): A CLI tool for generating Decentralized Identifiers (DIDs) for testing purposes.
   - [cert-generator](./tools/cert-generator/README.md): A CLI tool for generating x509 certificates for testing purposes.
+  - [c2pa-testfile-generator](./tools/c2pa-testfile-generator/README.md): A CLI tool for generating C2PA-signed test files, e.g. for the AI labelling scenarios.
 
 ### ESLint
 With the help of the `@nx/enforce-module-boundaries` rule, this monorepo enforces strict boundaries between different projects and libraries. This ensures that each project only depends on the libraries it is allowed to use, promoting modularity and maintainability.
@@ -138,6 +139,7 @@ nx serve verify-webapp
 ```bash
 nx run did-generator:help
 nx run cert-generator:help
+nx run c2pa-testfile-generator:help
 ```
 
 ### Project graph

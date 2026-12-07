@@ -1,21 +1,31 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { VerifyStore } from '@c2pa-mcnl/verify-webapp/validate/data-access';
+import {
+  AiInvolvement,
+  VerifyStore,
+} from '@c2pa-mcnl/verify-webapp/validate/data-access';
 import { VerifyWebappValidateUiDetailManifestList } from './verify-webapp-validate-ui-detail-manifest-list';
 
-const createVerifyStoreStub = () => ({
-  manifestsReversed: signal([
-    { label: 'manifest-1', validationResult: null } as {
-      label: string;
-      validationResult: null;
-    },
-  ]),
-  isActiveManifest: () => false,
-  setActiveManifest: () => undefined,
-  getManifestsThumbnailDataUrl: () => null,
-  fileDataUrl: signal<string | null>(null),
-  file: signal<File | null>(null),
-});
+const createVerifyStoreStub = () => {
+  const aiInvolvementByLabel = signal<Record<string, AiInvolvement>>({});
+
+  return {
+    aiInvolvementByLabel,
+    manifestsReversed: signal([
+      { label: 'manifest-1', validationResult: null } as {
+        label: string;
+        validationResult: null;
+      },
+    ]),
+    isActiveManifest: () => false,
+    manifestAiInvolvement: (manifest: { label?: string }) =>
+      aiInvolvementByLabel()[manifest.label ?? ''] ?? null,
+    setActiveManifest: () => undefined,
+    getManifestsThumbnailDataUrl: () => null,
+    fileDataUrl: signal<string | null>(null),
+    file: signal<File | null>(null),
+  };
+};
 
 describe('VerifyWebappValidateUiDetailManifestList', () => {
   let component: VerifyWebappValidateUiDetailManifestList;
@@ -60,4 +70,26 @@ describe('VerifyWebappValidateUiDetailManifestList', () => {
     expect(svgIcon).not.toBeNull();
     expect(fallbackText).not.toContain('Geen thumbnails beschikbaar');
   });
+
+  it('should not render the AI badge when the manifest is not AI generated', () => {
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="manifest-ai-badge"]'),
+    ).toBeNull();
+  });
+
+  it.each(['generated', 'modified'] as const)(
+    'should render the EU %s badge when the manifest uses AI',
+    (aiInvolvement) => {
+      storeStub.aiInvolvementByLabel.set({ 'manifest-1': aiInvolvement });
+      fixture.detectChanges();
+
+      const badge = fixture.nativeElement.querySelector(
+        '[data-testid="manifest-ai-badge"] [data-testid="ai-badge-pill"]',
+      ) as HTMLElement | null;
+
+      expect(badge?.getAttribute('data-variant')).toBe(aiInvolvement);
+    },
+  );
 });

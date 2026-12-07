@@ -6,6 +6,7 @@ import {
   WindowFileDropOverlayComponent,
 } from '@c2pa-mcnl/verify-webapp/shared/ui/loading-overlay';
 import { VerifyWebappValidateUiDetailFileHandler } from '@c2pa-mcnl/verify-webapp/validate/ui/detail/file-handler';
+import { VerifyWebappValidateUiDetailAiNotice } from '@c2pa-mcnl/verify-webapp/validate/ui/detail/ai-notice';
 import { VerifyWebappValidateUiDetailManifestList } from '@c2pa-mcnl/verify-webapp/validate/ui/detail/manifest-list';
 import { VerifyWebappValidateUiDetailManifestInfo } from '@c2pa-mcnl/verify-webapp/validate/ui/detail/manifest-info';
 import { fetchFileFromUrl } from '@c2pa-mcnl/shared/utils/helpers';
@@ -21,6 +22,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
     VerifyWebappSharedUiLoadingOverlayComponent,
     WindowFileDropOverlayComponent,
     VerifyWebappValidateUiDetailFileHandler,
+    VerifyWebappValidateUiDetailAiNotice,
     VerifyWebappValidateUiDetailManifestList,
     VerifyWebappValidateUiDetailManifestInfo,
   ],

@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { ActionType } from '@dawn-technology/c2pa-ts/manifest';
+import { AiDeclaration } from './ai-declaration';
 
 export interface VerifiableCredentialIssuer {
   name: string;
@@ -18,6 +19,8 @@ export interface FormData {
   assetFile: File | null;
 
   actionsToBeAdded: ActionType[];
+
+  aiDeclaration: AiDeclaration;
 }
 
 export const FormModel = signal<FormData>({
@@ -31,4 +34,6 @@ export const FormModel = signal<FormData>({
   assetFile: null,
 
   actionsToBeAdded: [ActionType.C2paOpened],
+
+  aiDeclaration: 'none',
 });
