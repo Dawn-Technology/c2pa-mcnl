@@ -64,12 +64,6 @@ export const ACTION_OPTIONS: ActionOption[] = [
     description: 'Het bestand werd gepubliceerd of verspreid',
     value: ActionType.C2paPublished,
   },
-  {
-    label: 'Watermerk toegevoegd',
-    description:
-      'Een zichtbaar of onzichtbaar watermerk werd toegepast op het bestand',
-    value: ActionType.C2paWatermarked,
-  },
 ];
 
 export const CERTIFICATE_MIME_TYPES = [
